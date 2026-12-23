@@ -2,9 +2,7 @@
 
 <h1><img src="assets/logo.png" width="46" align="absmiddle" alt="FaLeMe"> 发了么 · FaLeMe</h1>
 
-**多账号创作者的 Windows 分发工作台**
-
-把写好的稿子和配图一起导入，选好账号，发之前再核对一遍。
+**一键多平台分发**
 
 [**看图上手**](docs/start.md)　·　[**拿一份示例稿**](demo/guide)　·　[**反馈问题**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 

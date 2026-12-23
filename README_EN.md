@@ -2,9 +2,7 @@
 
 <h1><img src="assets/logo.png" width="46" align="absmiddle" alt="FaLeMe"> FaLeMe · 发了么</h1>
 
-**A Windows workspace for creators with multiple accounts**
-
-Import a finished post and its images together. Review the account, copy and image order side by side before you publish.
+**One-click publishing across platforms**
 
 [**Screenshot guide**](docs/start.md) · [**Sample post**](demo/guide) · [**Send feedback**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 

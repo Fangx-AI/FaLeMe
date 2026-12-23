@@ -2,9 +2,7 @@
 
 <h1><img src="assets/logo.png" width="46" align="absmiddle" alt="FaLeMe"> FaLeMe · 发了么</h1>
 
-**複数のアカウントを運用するクリエイター向けの Windows アプリ**
-
-書き上げた原稿と画像をまとめて取り込み、投稿前にアカウント、画像の順番、本文を一画面で確認できます。
+**ワンクリックで複数のプラットフォームに投稿**
 
 [**画面で見る手順**](docs/start.md)　·　[**サンプル原稿**](demo/guide)　·　[**フィードバック**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 
