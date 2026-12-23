@@ -36,7 +36,7 @@ export function inspect(folder) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const input = process.argv[2] || fileURLToPath(new URL('../demo/river/', import.meta.url))
+    const input = process.argv[2] || fileURLToPath(new URL('../demo/guide/', import.meta.url))
     console.log(JSON.stringify(inspect(input), null, 2))
   } catch (e) {
     console.error(e.message)

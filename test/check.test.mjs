@@ -16,9 +16,9 @@ function sample(t, files) {
   return dir
 }
 
-test('river example', () => {
-  assert.deepEqual(inspect(fileURLToPath(new URL('../demo/river', import.meta.url))), {
-    title: '江边的蓝调时刻', type: 'image', media: ['01-sunset.png', '02-dusk.png', '03-night.png']
+test('guide example', () => {
+  assert.deepEqual(inspect(fileURLToPath(new URL('../demo/guide', import.meta.url))), {
+    title: '发了么｜第一次导入图文稿', type: 'image', media: ['01-workspace.png', '02-channels.png']
   })
 })
 test('text and video', t => {

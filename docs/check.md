@@ -5,19 +5,18 @@
 在装有 Node.js 的电脑上解压仓库，在根目录打开终端。脚本使用 Node.js 内置模块，已在 Node.js 24.13.0 上运行。
 
 ```sh
-node scripts/check.mjs demo/river
+node scripts/check.mjs demo/guide
 ```
 
 示例的输出如下。
 
 ```json
 {
-  "title": "江边的蓝调时刻",
+  "title": "发了么｜第一次导入图文稿",
   "type": "image",
   "media": [
-    "01-sunset.png",
-    "02-dusk.png",
-    "03-night.png"
+    "01-workspace.png",
+    "02-channels.png"
   ]
 }
 ```
