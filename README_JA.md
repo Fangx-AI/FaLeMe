@@ -1,37 +1,70 @@
 <div align="center">
 
-<h1><img src="assets/logo.png" width="46" align="absmiddle" alt="FaLeMe"> FaLeMe · 发了么</h1>
+<h1><img src="assets/logo.png" width="48" align="absmiddle" alt="FaLeMe"> FaLeMe · 发了么</h1>
 
 **ワンクリックで複数のプラットフォームに投稿**
 
-[**画面で見る手順**](docs/start.md)　·　[**サンプル原稿**](demo/guide)　·　[**フィードバック**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+[![Windows Preview](assets/badges/windows.svg)](docs/start.md) [![Demo Offline](assets/badges/demo.svg)](demo/README.md) [![MIT License](assets/badges/license.svg)](LICENSE)
+
+<a href="docs/platforms.md"><img src="assets/platforms/douyin.svg" width="38" height="38" alt="抖音" title="抖音"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/xhs.svg" width="38" height="38" alt="小紅書" title="小紅書"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/wx-sph.svg" width="38" height="38" alt="WeChat 動画号" title="WeChat 動画号"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/tiktok.svg" width="38" height="38" alt="TikTok" title="TikTok"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/youtube.svg" width="38" height="38" alt="YouTube" title="YouTube"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/bilibili.svg" width="38" height="38" alt="Bilibili" title="Bilibili"></a>
+
+[対象の 6 サービスと対応状況](docs/platforms.md)
+
+[**ZIP を入手**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**16 秒の動画**](demo/video/walkthrough.mp4) · [**使い方**](demo/README.md) · [**ご意見**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 
 [简体中文](README.md)　/　[English](README_EN.md)　/　日本語
 
 </div>
 
-[![チャンネル管理画面。左下に練習用のメニューがあります](demo/guide/02-channels.png)](demo/guide/02-channels.png)
+[![オフラインデモの動画プレビューと投稿先の選択画面](assets/demo.png)](demo/README.md)
 
-*各アイコンはサービスの選択肢です。今回は左下の「本地演练」を使いました。*
+**オフラインデモ**　ZIP を展開して `demo/index.html` を開くと、手元の動画で投稿リストを作れます。インストールやログインは不要で、動画は送信されません。
 
-> **Windows テスト版 · 1.1.0-preview.3**　このリポジトリにはサンプル、オフラインの確認用スクリプト、操作ガイドが含まれます。アプリ本体は非公開テスト中で、ダウンロードはできません。各サービスへの実際のログイン、投稿、投稿結果の確認は未検証です。
+## 主な機能
 
-## アプリなしでサンプルを試す
+| 機能 | できること | 詳細 |
+| --- | --- | --- |
+| 動画の投稿リスト | 動画を確認し、投稿先を選んでリストを書き出す | [デモ](demo/README.md) |
+| アカウント管理 | 練習用アカウントを選び、編集画面で確認する | [管理画面](demo/guide/02-channels.png) |
+| 下書き | 本文と画像をまとめて取り込み、後から編集を再開する | [編集画面](assets/editor.png) |
+| ファイルチェック | 空のファイルや画像と動画の混在を検出する | [CLI](docs/check.md) |
 
-Node.js が入った環境で、リポジトリのルートから次のコマンドを実行します。追加パッケージやアカウントは不要です。
+**Windows 版は非公開テスト中です。** アカウント管理と下書きはアプリでの練習例です。6 サービスとも実際のログイン、アップロード、投稿結果は未検証です。[対応状況 →](docs/platforms.md)
+
+## 使い方
+
+### ① 手元の動画で試す
+
+[ZIP をダウンロード](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip)してすべて展開し、`demo/index.html` を開きます。右上で日本語を選び、動画と投稿先を指定してリストを書き出します。`FaLeMe.txt` に投稿先が1行ずつ並びます。
+
+### ② Windows 版の操作を見る
+
+[16 秒の操作動画](demo/video/walkthrough.mp4) · [画像付きガイド](docs/start.md) · [サンプル原稿](demo/guide)
+
+画像付き原稿の取り込みから練習用アカウントの選択までを収録しました。ZIP に含まれるのはデモと確認ツールです。Windows 版アプリはまだ配布していません。
+
+<details>
+<summary><b>③ 開発者向け · 動画フォルダーのチェック</b></summary>
+
+Node.js が入った環境で、リポジトリのルートから次のコマンドを実行します。追加パッケージは不要です。
 
 ```sh
-node scripts/check.mjs
+node scripts/check.mjs demo/video
 ```
 
-タイトル「发了么｜第一次导入图文稿」、種類 `image`、作業画面とチャンネル管理画面の画像ファイル名が表示されます。自分の原稿を確認するときは、コマンドの末尾にフォルダーのパスを指定してください。UTF-8 の TXT または Markdown を1つと、画像または動画を同じ階層に置きます。画像と動画は別々のフォルダーに分けてください。スクリプトは外部への送信や下書きの保存を行いません。
+種類 `video` とファイル名 `walkthrough.mp4` が表示されます。[ソースとテスト](docs/develop.md) · [ファイル形式](docs/check.md)
 
-## Windows テスト版で確認する
+</details>
 
-1. [作業画面](demo/guide/01-workspace.png)で「导入成稿文件夹」を押し、`demo/guide` を選択します。3ファイルを確認すると、下書きがパソコンに保存されます。
-2. [チャンネル管理](demo/guide/02-channels.png)で「本地演练」を選び、編集画面で練習用アカウントを指定します。一覧のアイコンだけでは、各サービスへの投稿可否は判断できません。
-3. [編集画面](assets/editor.png)で画像2枚とタイトル、本文を確認します。投稿せずに作業画面に戻り、下書きをもう一度開いてみてください。
+## 更新情報
 
-[問題を報告する](https://github.com/Fangx-AI/FaLeMe/issues)際は、アカウント情報や認証情報、未公開の原稿を含めないでください。[詳細ガイド](docs/start.md)は中国語です。
+- **オフラインデモ**　日本語、中国語、英語の切り替え、動画のプレビュー、リストの書き出しに対応。[変更履歴](CHANGELOG.md)
+- **Windows 1.1.0-preview.3**　画像の取り込み、練習用アカウントの選択、下書きの再編集を確認。[操作手順](docs/start.md)
 
-[コントリビューション](CONTRIBUTING.md) · [MIT ライセンス](LICENSE)
+## コミュニティ
+
+[不具合の報告](https://github.com/Fangx-AI/FaLeMe/issues/new?template=bug.md) · [投稿先のリクエスト](https://github.com/Fangx-AI/FaLeMe/issues/new?template=platform.md) · [機能の提案](https://github.com/Fangx-AI/FaLeMe/issues/new?template=idea.md) · [開発に参加](CONTRIBUTING.md)
+
+報告にはサンプルを使い、アカウント情報、QR コード、未公開の原稿は含めないでください。
+
+[MIT ライセンス](LICENSE) · [クレジット](NOTICE.md)

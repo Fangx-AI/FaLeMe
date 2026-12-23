@@ -1,6 +1,6 @@
 # 参与改进发了么
 
-欢迎改进示例稿、离线检查脚本及中英日文档。提交前先在 [Issues](https://github.com/Fangx-AI/FaLeMe/issues) 里查找相似问题。
+欢迎改进[视频分发清单](demo/README.md)、示例稿、离线检查脚本及中英日文档。提交前先在 [Issues](https://github.com/Fangx-AI/FaLeMe/issues) 里查找相似问题。
 
 - 反馈故障时，优先用 [guide 示例](demo/guide) 复现，写清使用的版本、步骤、预期和实际结果。
 - 提出建议时，描述你在管理哪些类型的账号、准备哪类稿件、哪一步最费时间。无需提供账号名。
@@ -9,8 +9,8 @@
 修改检查脚本后，在仓库根目录运行以下命令。新增规则时，建议附一个能触发问题的样本和一个应当通过的样本。
 
 ```sh
-node --test test/check.test.mjs
-node scripts/check.mjs
+node --test
+node scripts/check.mjs demo/video
 ```
 
 提交文档改动时，请区分离线检查、客户端演练和真实平台验证，并核对其他语言中的对应说明。

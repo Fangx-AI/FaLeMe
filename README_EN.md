@@ -1,37 +1,70 @@
 <div align="center">
 
-<h1><img src="assets/logo.png" width="46" align="absmiddle" alt="FaLeMe"> FaLeMe · 发了么</h1>
+<h1><img src="assets/logo.png" width="48" align="absmiddle" alt="FaLeMe"> FaLeMe · 发了么</h1>
 
 **One-click publishing across platforms**
 
-[**Screenshot guide**](docs/start.md) · [**Sample post**](demo/guide) · [**Send feedback**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+[![Windows Preview](assets/badges/windows.svg)](docs/start.md) [![Demo Offline](assets/badges/demo.svg)](demo/README.md) [![MIT License](assets/badges/license.svg)](LICENSE)
 
-[简体中文](README.md) / English / [日本語](README_JA.md)
+<a href="docs/platforms.md"><img src="assets/platforms/douyin.svg" width="38" height="38" alt="Douyin" title="Douyin"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/xhs.svg" width="38" height="38" alt="RedNote" title="RedNote"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/wx-sph.svg" width="38" height="38" alt="WeChat Channels" title="WeChat Channels"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/tiktok.svg" width="38" height="38" alt="TikTok" title="TikTok"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/youtube.svg" width="38" height="38" alt="YouTube" title="YouTube"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/bilibili.svg" width="38" height="38" alt="Bilibili" title="Bilibili"></a>
+
+[Six target platforms · Check status](docs/platforms.md)
+
+[**Download ZIP**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**16s walkthrough**](demo/video/walkthrough.mp4) · [**Quick start**](demo/README.md) · [**Feedback**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+
+[简体中文](README.md)　/　English　/　[日本語](README_JA.md)
 
 </div>
 
-[![Channel manager showing platform entries and the local practice option](demo/guide/02-channels.png)](demo/guide/02-channels.png)
+[![The offline demo with a video preview, destination picker and editable title](assets/demo.png)](demo/README.md)
 
-*The icons show platform entries. We used the local practice option at the bottom left.*
+**Offline demo** · Extract the ZIP and open `demo/index.html` to make a checklist for your own video. No installation, login or upload.
 
-> **Windows preview · 1.1.0-preview.3**　This repository includes sample files, an offline checker and guides. The desktop client is in private testing and is unavailable for download. Live sign-in, publishing and platform confirmations remain unverified.
+## Features
 
-## Try the sample without the desktop client
+| Feature | What you can try | Explore |
+| --- | --- | --- |
+| Video checklist | Preview a local video, select destinations and export a text file | [Offline demo](demo/README.md) |
+| Account management | Select a practice channel and verify the account in the editor | [Channel manager](demo/guide/02-channels.png) |
+| Drafts | Import copy and images together and resume a saved draft | [Editor](assets/editor.png) |
+| File checks | Catch mixed media, missing content and empty files | [CLI](docs/check.md) |
 
-From the repository root, run this command with Node.js. No packages or accounts are required.
+**The Windows client is in private testing.** Accounts and drafts are demonstrated in the desktop preview. Live sign-in, uploads and publication receipts remain unverified on all six target platforms. [Platform status →](docs/platforms.md)
+
+## Quick start
+
+### ① Try your own video
+
+[Download the ZIP](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip), extract it and open `demo/index.html`. Choose English in the top right. Select a video and destinations, then export `FaLeMe.txt`. Each destination gets one unchecked item.
+
+### ② Watch the desktop preview
+
+[Play the 16-second recording](demo/video/walkthrough.mp4) · [Screenshot guide](docs/start.md) · [Sample files](demo/guide)
+
+The recording shows an image post being imported and a local practice account selected. The archive includes the demo and checker. The Windows client is unavailable for download.
+
+<details>
+<summary><b>③ For developers · Check a video folder</b></summary>
+
+Run this command with Node.js at the repository root. No third-party dependencies are required.
 
 ```sh
-node scripts/check.mjs
+node scripts/check.mjs demo/video
 ```
 
-Expect the title **发了么｜第一次导入图文稿**, type `image` and two filenames for the workspace and channel manager screenshots. To check your own folder, pass its path after the command. Keep one UTF-8 TXT or Markdown file alongside images or videos. Use separate folders for images and videos. The checker reads local files without sending data or creating drafts.
+Expect type `video` and filename `walkthrough.mp4`. [Source and tests](docs/develop.md) · [File formats](docs/check.md)
 
-## In the Windows preview
+</details>
 
-1. On the [workspace](demo/guide/01-workspace.png), choose **导入成稿文件夹** and select `demo/guide`. Confirm the three files to save a local draft.
-2. Open the account picker, choose **本地演练** in [channel management](demo/guide/02-channels.png), then select the demo account in the editor. A platform icon only indicates an entry in the interface.
-3. In the [editor](assets/editor.png), check the two images, title and text. Stop before submitting. Reopen the draft from the workspace to review it again.
+## Updates
 
-[Report an issue](https://github.com/Fangx-AI/FaLeMe/issues) without including account details, credentials or private drafts. The [full guide](docs/start.md) is in Chinese.
+- **Offline demo** · Chinese, English and Japanese UI, local preview and checklist export. [Changelog](CHANGELOG.md)
+- **Windows 1.1.0-preview.3** · Local practice covers image import, account selection and reopening drafts. [Guide](docs/start.md)
 
-[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+## Community
+
+[Report a bug](https://github.com/Fangx-AI/FaLeMe/issues/new?template=bug.md) · [Request a platform](https://github.com/Fangx-AI/FaLeMe/issues/new?template=platform.md) · [Suggest a feature](https://github.com/Fangx-AI/FaLeMe/issues/new?template=idea.md) · [Contribute](CONTRIBUTING.md)
+
+Use sample files when reporting issues. Remove account information, QR codes and private content.
+
+[MIT license](LICENSE) · [Credits](NOTICE.md)

@@ -1,55 +1,70 @@
 <div align="center">
 
-<h1><img src="assets/logo.png" width="46" align="absmiddle" alt="FaLeMe"> 发了么 · FaLeMe</h1>
+<h1><img src="assets/logo.png" width="48" align="absmiddle" alt="FaLeMe"> 发了么 · FaLeMe</h1>
 
 **一键多平台分发**
 
-[**看图上手**](docs/start.md)　·　[**拿一份示例稿**](demo/guide)　·　[**反馈问题**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+[![Windows Preview](assets/badges/windows.svg)](docs/start.md) [![Demo Offline](assets/badges/demo.svg)](demo/README.md) [![MIT License](assets/badges/license.svg)](LICENSE)
+
+<a href="docs/platforms.md"><img src="assets/platforms/douyin.svg" width="38" height="38" alt="抖音" title="抖音"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/xhs.svg" width="38" height="38" alt="小红书" title="小红书"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/wx-sph.svg" width="38" height="38" alt="视频号" title="视频号"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/tiktok.svg" width="38" height="38" alt="TikTok" title="TikTok"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/youtube.svg" width="38" height="38" alt="YouTube" title="YouTube"></a>&nbsp;&nbsp;<a href="docs/platforms.md"><img src="assets/platforms/bilibili.svg" width="38" height="38" alt="Bilibili" title="Bilibili"></a>
+
+[6 个目标平台 · 查看接入进度](docs/platforms.md)
+
+[**下载演示**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**看 16 秒录屏**](demo/video/walkthrough.mp4) · [**快速开始**](demo/README.md) · [**反馈**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 
 简体中文　/　[English](README_EN.md)　/　[日本語](README_JA.md)
 
 </div>
 
-[![发了么频道管理，左侧管理分组，右侧选择平台，左下角可进入本地演练](demo/guide/02-channels.png)](demo/guide/02-channels.png)
+[![视频分发清单实拍，左侧播放客户端录屏，右侧选择目标平台、编辑标题并导出清单](assets/demo.png)](demo/README.md)
 
-*频道管理实拍。图标代表平台入口，本次只选用了左下角的「本地演练」。*
+**离线演示**　用自己的视频生成分发清单。无需安装或登录，视频留在本机。
 
-> **Windows 内测版 · 1.1.0-preview.3**　桌面客户端暂未开放下载。真实平台的登录、发布和回执尚未验证。
+## 核心功能
 
-## 发之前，先看清用哪个号
+| 功能 | 现在能做什么 | 入口 |
+| --- | --- | --- |
+| 视频分发清单 | 预览本机视频，选择多个目标平台，导出待发布清单 | [离线演示](demo/README.md) |
+| 多账号管理 | 从频道管理选择账号，在编辑页核对所选账号 | [频道实拍](demo/guide/02-channels.png) |
+| 成稿导入 | 把正文和配图一起导入，从草稿箱继续编辑 | [图文实拍](assets/editor.png) |
+| 文件检查 | 检查正文、媒体类型和文件顺序，找出空文件或混放的素材 | [命令行工具](docs/check.md) |
 
-同时运营主号和小号，最怕文案改好了，账号却选错了。发了么把账号、图片和正文放在同一页，方便你在提交前逐项核对。
+**Windows 客户端内测中。** 上表中的账号管理与成稿导入在客户端演练。六个平台的真实登录、上传和发布回执尚未验证。[查看各平台进度 →](docs/platforms.md)
 
-1. **导入一篇稿件**　在[工作台](demo/guide/01-workspace.png)选择「导入成稿文件夹」。核对文件清单后，正文和配图一起存进本机草稿箱。
-2. **手动选账号**　在图文页打开频道管理，添加「本地演练」。回到编辑页，选中演练账号，检查图片下方的账号标签。
-3. **核对图文**　左侧看图片顺序和账号，右侧看标题和描述。中途离开，可以从最近草稿继续编辑。
+## 快速开始
 
-[![导入操作指南后的图文编辑页，左侧为两张产品截图和本地演练账号，右侧为标题和正文](assets/editor.png)](assets/editor.png)
+### ① 试一条视频
 
-*这篇图文用的就是仓库里的[示例稿](demo/guide)。账号、标题和两张截图都可以在编辑页核对。*
+[下载 ZIP](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip)，完整解压后打开 `demo/index.html`。播放示例或选择本机视频，勾选目标平台，点击「导出清单」。打开 `FaLeMe.txt`，每个目标平台对应一个待办项。
 
-## 试一份自己的稿件
+### ② 看客户端演示
 
-在仓库顶部点 **Code → Download ZIP**，解压后进入根目录。装有 Node.js 的电脑可以直接运行离线检查，无需登录账号或安装客户端。
+[播放 16 秒录屏](demo/video/walkthrough.mp4) · [分步图解](docs/start.md) · [示例稿](demo/guide)
+
+录屏从导入图文开始，展示如何添加并选中本地演练账号。仓库下载包包含演示和检查工具，暂不提供 Windows 客户端。
+
+<details>
+<summary><b>③ 开发者入口 · 检查一份视频稿</b></summary>
+
+在项目根目录用 Node.js 运行以下命令，无需安装第三方依赖。
 
 ```sh
-node scripts/check.mjs
+node scripts/check.mjs demo/video
 ```
 
-默认示例会列出「发了么｜第一次导入图文稿」和两张配图的文件名。把自己的成稿文件夹路径加在命令后，就能[检查文件格式与排列顺序](docs/check.md)。
+示例会读出类型 `video` 和文件名 `walkthrough.mp4`。[源码与测试](docs/develop.md) · [文件格式](docs/check.md)
 
-## 常见问题
+</details>
 
-**能用什么格式？**
+## 最新动态
 
-正文用 TXT 或 Markdown。图片和视频分开放，一篇稿件一个文件夹。示例正文见 [post.md](demo/guide/post.md)。
+- **离线演示**　新增中英日三语界面、本机视频预览和清单导出。[更新记录](CHANGELOG.md)
+- **Windows 1.1.0-preview.3**　已演练图文导入、选账号和草稿续编。[查看演练步骤](docs/start.md)
 
-**同名账号怎么确认？**
+## 社区与支持
 
-仅凭昵称可能认错账号。如果无法确认身份，请先到平台核对，暂缓提交。
+[报告问题](https://github.com/Fangx-AI/FaLeMe/issues/new?template=bug.md) · [提出平台需求](https://github.com/Fangx-AI/FaLeMe/issues/new?template=platform.md) · [建议新功能](https://github.com/Fangx-AI/FaLeMe/issues/new?template=idea.md) · [参与贡献](CONTRIBUTING.md)
 
-**遇到问题怎么反馈？**
+反馈时请使用示例稿，隐去账号、二维码和未公开内容。
 
-请在 [Issues](https://github.com/Fangx-AI/FaLeMe/issues) 里说明出错的步骤，也可以[提交使用建议](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)。请勿上传真实账号信息、登录凭据或未公开的稿件。
-
-[参与改进](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+[MIT 许可证](LICENSE) · [素材来源与致谢](NOTICE.md)
