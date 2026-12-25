@@ -1,0 +1,30 @@
+# Local dependencies, user data and development output
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+*.tmp
+*.bak
+*.pem
+*.pfx
+*.p12
+*.key
+.DS_Store
+Thumbs.db
+/app-data/
+/.local/
+/local-data/
+/desktop/app/data/
+/desktop/app/.local/
+/desktop/app/browser-profiles/
+/desktop/app/backups/
+/desktop/app/uploads/
+/desktop/qa-*/
+/desktop/output/
+douya-data.json*
+xhs-series-state.json*
+Partitions/
+Cookies
+Login Data
+Local State

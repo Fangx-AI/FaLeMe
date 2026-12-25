@@ -1,0 +1,52 @@
+{
+  "digest": "92c9f9938df9c15d936e13ac8d7cccb659f27cfd9c51707c50352b90e59f6c48",
+  "count": 214,
+  "base": "093d8c1762e26256beb6731318cecf1887cd69e4",
+  "changes": [
+    {
+      "file": "main/auto.js",
+      "before": "0c02735b99786a41e635e63abb6db2b9c15ab732719ffba8e8e97f40ea027a1e",
+      "after": "d812b43e7ae087f5ca9add8f1707b0563baa3c8fe9a052b1b85183f96b64fbb1"
+    },
+    {
+      "file": "main/electron-main.js",
+      "before": "d330c971a1b4f8b40454a1edb69abba359da19d2fd1dff1e4f51f603377f64b7",
+      "after": "b25f3f04a129e412ac566f432a69fabe80d2424bf3495d80d2dcbbdfcd855527"
+    },
+    {
+      "file": "main/live.js",
+      "before": "18e8ce044fa3285e4c9839f380f08bc54760127cc5bc1ea1144ac82a24940701",
+      "after": "42ef22b9a9fb2c8b4b733d13894d8fd51871dc87879b8614ef6b4a967538c4a2"
+    },
+    {
+      "file": "main/netease-identity.js",
+      "before": "fb29855028365f112727d1e73248def468eceeadff4a3a1cdefd918cea0ec3c8",
+      "after": "a97b8e01af7489b98047b93dea4b66ca6ba152323efad1848f22746a7bf557d6"
+    },
+    {
+      "file": "main/precheck.js",
+      "before": "ffdce18b7addb39e0c660495f2163f09187531862e8f0d8182d09524f9855084",
+      "after": "0e1434de09d7165fc6158936499bea391d498f7fa403a7dd6df2ea65acd5febb"
+    },
+    {
+      "file": "main/server.js",
+      "before": "c0ab905bd3ec6a64a373bdffad42d0c22fe3f764188d970d31b27b8804249c1b",
+      "after": "76be56809967810c0a3cf5454c9cdd6d0570fa0d9d758fdaf430dad14f9339dc"
+    },
+    {
+      "file": "ui/app.js",
+      "before": "1b5ba99ee10293a70af202ef339cfac8d6af60a98b9b6a87516ad847bd6ef521",
+      "after": "4ed52ad131437749b59b1d9e029412952ddb704f2e743b10fb400d444a0a0a1a"
+    },
+    {
+      "file": "ui/hb-channels.js",
+      "before": "a5f9634a6cf330d66f30295bef16d4c076bc4b435e19989442a8eb5c5a7108b4",
+      "after": "d4311263e7a98cd88ddddd30cea5a5b4cfc5985a24ff619e27ebb27ecf9dc926"
+    },
+    {
+      "file": "ui/space-fit.css",
+      "before": "d4461c4c7736a404377ebecc9a39ae2dd72067787cec6b0b3f7715530649de46",
+      "after": "e16864bac54763f1e6c3f79c0efcd17f1b395ce296ff7db47f6ac6cb9a23aae1"
+    }
+  ]
+}

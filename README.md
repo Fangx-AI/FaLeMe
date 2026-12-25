@@ -10,7 +10,7 @@
 
 [6 个目标平台 · 查看接入进度](docs/platforms.md)
 
-[**下载演示**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**看 16 秒录屏**](demo/video/walkthrough.mp4) · [**快速开始**](demo/README.md) · [**反馈**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+[**Windows 源码**](desktop/README.md) · [**下载 ZIP**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**看 16 秒录屏**](demo/video/walkthrough.mp4) · [**快速开始**](demo/README.md) · [**反馈**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 
 简体中文　/　[English](README_EN.md)　/　[日本語](README_JA.md)
 
@@ -29,7 +29,7 @@
 | 成稿导入 | 把正文和配图一起导入，从草稿箱继续编辑 | [图文实拍](assets/editor.png) |
 | 文件检查 | 检查正文、媒体类型和文件顺序，找出空文件或混放的素材 | [命令行工具](docs/check.md) |
 
-**Windows 客户端内测中。** 上表中的账号管理与成稿导入在客户端演练。六个平台的真实登录、上传和发布回执尚未验证。[查看各平台进度 →](docs/platforms.md)
+**[Windows 桌面源码 1.1.0](desktop/README.md)** 已包含账号管理、图文批次、草稿和发布记录。下方录屏展示的是早期预览版。六个平台的真实登录、上传和发布回执尚未验证。[查看各平台进度 →](docs/platforms.md)
 
 ## 快速开始
 
@@ -41,7 +41,7 @@
 
 [播放 16 秒录屏](demo/video/walkthrough.mp4) · [分步图解](docs/start.md) · [示例稿](demo/guide)
 
-录屏从导入图文开始，展示如何添加并选中本地演练账号。仓库下载包包含演示和检查工具，暂不提供 Windows 客户端。
+录屏从导入图文开始，展示如何添加并选中本地演练账号。ZIP 包含[桌面源码](desktop/app)、离线演示和检查工具，未附安装程序。
 
 <details>
 <summary><b>③ 开发者入口 · 检查一份视频稿</b></summary>
@@ -58,6 +58,7 @@ node scripts/check.mjs demo/video
 
 ## 最新动态
 
+- **桌面版 1.1.0**　小红书图文批次在指定话题未匹配且确认未提交时会自动重检一次。回执不明时暂停。[源码与离线验证](desktop/README.md)
 - **离线演示**　新增中英日三语界面、本机视频预览和清单导出。[更新记录](CHANGELOG.md)
 - **Windows 1.1.0-preview.3**　已演练图文导入、选账号和草稿续编。[查看演练步骤](docs/start.md)
 

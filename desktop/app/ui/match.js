@@ -1,0 +1,293 @@
+'use strict';
+(()=>{
+const states={},names={douyin:'抖音',xhs:'小红书',kuaishou:'快手',sph:'微信视频号',bili:'哔哩哔哩',wechat:'微信公众号',toutiao:'头条号',baijiahao:'百家号',zhihu:'知乎',weibo:'微博',om:'企鹅号',sohu:'搜狐号',qy:'企微',jianshu:'简书号',yiche:'易车号',netease:'网易号',dayu:'大鱼号',yidian:'一点号',xueqiu:'雪球号',demo:'本地演练'};
+const accountKeys={fans:'粉丝总数',plays:'播放量',reads:'阅读量',likes:'获赞',works:'作品数',income:'收益'};
+const workKeys={playN:'播放',likeN:'点赞',commentN:'评论',shareN:'分享',saveN:'收藏',gained:'吸粉量',reads:'阅读',finish:'完播率',recommendUsers:'推荐人数',recommend:'推荐量',heart:'喜欢',ctr:'封面点击率',seconds:'人均观看秒数',bullet:'弹幕',expose:'曝光',income:'收益'};
+const date=n=>new Date(Date.now()+28800000-n*86400000).toISOString().slice(0,10);
+const fmt=n=>n==null?'—':String(n);
+const stamp=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}).replaceAll('/','-'):'—';
+const sum=xs=>{const vs=xs.filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0):null};
+const inRange=(iso,s)=>!!iso&&iso.slice(0,10)>=s.from&&iso.slice(0,10)<=s.to;
+window.replicaData=async(box,route)=>{
+ const {el,rpc,glyph,toast,modal,openTab}=window.DY,dash=route==='dash',works=route==='works';
+ const n=(tag,c,ch,props={})=>el(tag,{class:c,...props},typeof ch==='number'?String(ch):ch);
+ const div=(c,ch)=>n('div',c,ch),txt=(v,c='')=>n('span',c,String(v??''));
+ const btn=(text,fn,c='')=>n('button','mx-action '+c,text,{onclick:async ev=>{try{await fn(ev)}catch(e){toast(e.message)}}});
+ const row=(...xs)=>div('xr-row',xs);
+ const input=(v,fn,type='text',ph='')=>n('input','xr-input',null,{type,value:v,placeholder:ph,onchange:e=>fn(e.target.value)});
+ const title=dash?'仪表盘':works?'作品数据':'账号数据';let keys=works?workKeys:accountKeys;
+ const s=states[route]??={platform:'',from:date(6),to:date(0),kw:'',owner:'',sort:'',desc:true,page:1,size:10,visible:Object.keys(keys),dim:'账号维度',metric:'fans'};
+ const root=div('mx-root '+(dash?'mx-home':''),txt('加载中…'));box.replaceChildren(root);
+ let d,busy=false;
+ s.progress='';
+ const update=async()=>{try{
+   d=await rpc('center.mine');
+   if(root.isConnected)paint()
+ }catch(e){root.replaceChildren(txt(e.message))}};
+ const action=async(id)=>{
+  if(busy)return rpc('center.stop');
+  const targets=d.accounts.filter(a=>(id?a.id===id:(!s.platform||s.platform===a.platform)&&(!s.owner||s.owner===a.id)&&(works||a.name.toLowerCase().includes(s.kw.toLowerCase())))&&a.supported);
+  if(!targets.length){toast('未找到可读取的账号，请在账号空间添加或导入报表');return}
+  busy=true;let ok=0,partial=0,fail=0,why='';
+  try{
+   for(const [i,a] of targets.entries()){
+    if(!root.isConnected)break;
+    s.progress='读取中 '+(i+1)+'/'+targets.length;paint();
+    const r=await rpc('center.run',{kind:'mine',id:a.id,mode:dash?undefined:works?'works':'stats'});
+    ok+=r.ok;partial+=r.partial||0;fail+=r.fail;why ||=r.items.find(x=>!x.ok)?.error;
+    if(r.cancelled)break;
+   }
+   toast('核心项齐全 '+(ok-partial)+' 项，部分 '+partial+' 项，未完成 '+fail+' 项'+(why?' · '+why:''));
+  }finally{busy=false;s.progress='';await update()}
+ };
+ const filter=()=>{
+  let kw=s.kw,owner=s.owner,platform=s.platform;
+  const select=(items,old,fn)=>n('select','xr-input',items.map(([id,label])=>n('option','',label,{value:id,selected:old===id})),{onchange:e=>fn(e.target.value)});
+  modal('数据筛选',div('xr-fields',[
+    dash?select([['','全部平台'],...Object.entries(names)],platform,v=>platform=v):null,
+    select([['','全部账号'],...d.accounts.filter(a=>dash||!s.platform||a.platform===s.platform).map(a=>[a.id,a.name+' · '+names[a.platform]])],owner,v=>owner=v),
+    input(kw,v=>kw=v,'text',works?'作品或账号关键词':'账号关键词'),
+    btn('查看采集记录',()=>{DY.closeModal();window.searchSeed={tab:'settings'};openTab('center')}),
+    btn('导入报表',()=>{DY.closeModal();window.searchSeed={tab:'accounts'};openTab('center')})
+  ]),[{label:'重置',onClick:()=>{Object.assign(s,{kw:'',owner:'',platform:dash?'':s.platform,page:1});paint()}},{label:'确定',primary:true,onClick:()=>{if(owner&&platform&&!d.accounts.some(a=>a.id===owner&&a.platform===platform))throw Error('所选平台和账号不匹配');Object.assign(s,{kw:kw.trim(),owner,platform,page:1});paint()}}]);
+ };
+ const fields=()=>{
+  const chosen=new Set(s.visible);
+  modal('字段设置',div('xr-fields',Object.entries(keys).map(([k,v])=>n('label','',[n('input','',null,{type:'checkbox',checked:chosen.has(k)?'checked':null,onchange:e=>e.target.checked?chosen.add(k):chosen.delete(k)}),txt(v)]))),[{label:'取消'},{label:'确定',primary:true,onClick:()=>{if(!chosen.size)throw Error('至少选择一个字段');s.visible=Object.keys(keys).filter(k=>chosen.has(k));s.columns[s.fieldKey]=s.visible;if(!s.visible.includes(s.sort))s.sort='';paint()}}]);
+ };
+ const pick=(label,value,items,fn)=>n('select','mx-control',items.map(([v,t])=>n('option','',t,{value:v,selected:v===value})),{'aria-label':label,title:label,onchange:e=>fn(e.target.value)});
+ const ico=(k,size=16)=>glyph(k,size);
+ const button=(label,icon,fn,style='')=>btn([icon?ico(icon):null,label],fn,'mx-button '+style);
+ const muted=t=>txt(t,'mx-muted');
+ const number=v=>Number.isFinite(v)?v.toLocaleString('zh-CN',{maximumFractionDigits:3}):'—';
+ const sign=v=>v>0?'+'+number(v):number(v);
+ const shortDay=t=>t?.slice(5,10).replace('-','/')||'—';
+ const day=t=>t&&Number.isFinite(Date.parse(t))?new Date(Date.parse(t)+28800000).toISOString().slice(0,10):'';
+ const badge=k=>Object.hasOwn(names,k)&&k!=='demo'?n('img','mx-logo',null,{src:'/ui/platforms/'+k+'.png',alt:names[k],title:names[k]}):txt(names[k]||k);
+ const caption=(t,c='')=>n('span','mx-cap '+c,t,{title:t});
+ const delta=x=>txt(sign(x),x>0?'mx-up':x<0?'mx-down':'mx-muted');
+ const goCenter=tab=>{window.searchSeed={tab};openTab('center')};
+ const openView=(target,p={})=>{
+  states[target]={from:s.from,to:s.to,owner:s.owner,platform:s.platform,kw:s.kw,page:1,size:10,desc:true,sort:'',...p};
+  openTab(target)
+ };
+ const wrap=(h,extra,content)=>div('mx-panel',[div('mx-heading',[n('h3','',h),extra]),content]);
+ const split=(...xs)=>div('mx-flex',xs);
+ const compact=t=>String(t||'未命名作品').replace(/\s+/g,' ').trim();
+ const val=(r,k)=>r.approx?.[k]?'约 '+r.approx[k]:number(r[k])+(['finish','ctr'].includes(k)&&r[k]!=null?'%':'');
+ function snapshots(accounts,history){
+  const list=accounts.map(a=>{
+   const hs=history.filter(h=>h.accountId===a.id).sort((x,y)=>y.day.localeCompare(x.day));
+   const r={...a,at:hs[0]?.at,hs,daysByKey:{},approx:{}};
+   for(const k of Object.keys(accountKeys)){
+    const live=a.stats||{},dt=day(live.times?.[k]||live.at),h=hs.find(x=>Number.isFinite(x[k]));
+    const fresh=Number.isFinite(live[k])&&inRange(dt,s)&&(!h||dt>=h.day);
+    const src=fresh?live:h;
+    r[k]=src?.[k];r.approx[k]=src?.approx?.[k];
+    r.daysByKey[k]=fresh?dt:h?.day;
+    if(fresh&&(!r.at||dt>day(r.at)))r.at=live.times?.[k]||live.at;
+   }
+   const last=hs[0],prev=hs[1];
+   if(Number.isFinite(last?.fans)&&Number.isFinite(prev?.fans)&&!last.approx?.fans&&!prev.approx?.fans&&Date.parse(last.day)-Date.parse(prev.day)===86400000){
+    r.change=last.fans-prev.fans;r.compare=shortDay(last.day)+' 较 '+shortDay(prev.day);
+   }
+   return r;
+  });
+  return list;
+ }
+ function paint(){
+  const all=d.accounts.filter(a=>(!s.platform||a.platform===s.platform)&&(!s.owner||s.owner===a.id));
+  const contains=t=>String(t||'').toLowerCase().includes(s.kw.toLowerCase());
+  const accounts=all.filter(a=>works||contains(a.name));
+  const byId=new Map(accounts.map(a=>[a.id,a]));
+  const mine=d.rows.filter(r=>r.kind==='mine'&&byId.has(r.owner)&&(!works||contains(r.title+' '+r.name)));
+  const available=mine.filter(r=>inRange(r.time,s));
+  const history=d.history.filter(h=>byId.has(h.accountId)&&inRange(h.day,s));
+  const current=snapshots(accounts,history);
+  const data=works?available:current;
+  // A failed refresh leaves the last valid snapshot in place. Keep its scope visible
+  // after a tab switch, independently for account metrics and work details.
+  const recent=new Map((d.logs||[]).map(l=>[l.mode+'|'+l.id,l]));
+  const seenWorks=new Set(d.rows.filter(r=>r.kind==='mine').map(r=>r.owner));
+  const gaps=mode=>accounts.flatMap(a=>{
+    const log=recent.get(mode+'|'+a.id);
+    const at=mode==='works'?a.worksAt:a.stats?.at;
+    const known=at||(mode==='works'&&seenWorks.has(a.id));
+    const issue=!log?(known?'':'尚未采集'):!log.ok?(log.cancelled?'已停止':'采集失败'):
+      ['部分读取','仅收录标题'].includes(log.quality)?log.quality:'';
+    return issue?[{a,mode,issue,at,log}]:[];
+  });
+  const workGaps=dash||works?gaps('works'):[];
+  const issues=works?workGaps:[...workGaps,...gaps('stats')];
+  const workCount=!available.length&&(!accounts.length||workGaps.length)?'—':number(available.length);
+  const sites=Object.entries(names).filter(([k])=>d.accounts.some(a=>a.platform===k));
+  const pList=[['','全部平台'],...sites];
+  const last=[...(!works?current:[]),...(dash||works?available:[])].map(x=>x.at).filter(Boolean).sort().at(-1);
+  const change=opts=>{Object.assign(s,{page:1},opts);paint()};
+  const duration=v=>{change({from:date(+v-1),to:date(0)})};
+  const active=days=>s.from===date(days-1)&&s.to===date(0);
+  const range=()=>{let from=s.from,to=s.to;modal(works?'按作品发布日期筛选':dash?'选择统计日期':'按账号采集日期筛选',div('mx-range',[txt('开始'),input(from,v=>from=v,'date'),txt('结束'),input(to,v=>to=v,'date')]),[{label:'取消'},{label:'应用',primary:true,onClick:()=>{if(!from||!to||from>to||from<'2000-01-01'||to>'2100-12-31')throw Error('请检查起止日期');change({from,to})}}])};
+  const exp=async()=>{
+    const p={filtered:true,ids:available.map(x=>x.id),report:works?'works':dash?'dash':'accounts',accounts:accounts.map(a=>a.id),from:s.from,to:s.to};
+    const r=await rpc('center.export',p);toast('已保存 '+r.filename);await rpc('center.folder')
+  };
+  const showMore=()=>modal('更多操作',div('mx-range',[
+    muted('当前未启用旧版开放接口。可通过本机账号更新数据，或在筛选中导入报表。'),
+    button('连接 AI','Sparkles',()=>{DY.closeModal();openTab('connect')}),
+    button('旧版看板','History',()=>{DY.closeModal();openTab('olddash')}),
+    button('采集记录','List',()=>{DY.closeModal();goCenter('settings')})
+  ]));
+  s.columns??={};
+  const fk=[route,'local',s.platform,Object.keys(keys).join(',')].join('/');
+  if(s.fieldKey!==fk){
+    s.fieldKey=fk;
+    if(!Object.hasOwn(keys,s.sort))s.sort='';
+    s.visible=s.columns[fk]||(works?['playN','reads','likeN','commentN','saveN','shareN']:Object.keys(keys)).filter(k=>k in keys&&data.some(x=>x[k]!=null)).slice(0,works?6:5);
+    if(!s.visible.length)s.visible=Object.keys(keys).slice(0,5);if(s.sort&&!s.visible.includes(s.sort))s.visible=[s.sort,...s.visible.slice(0,5)]
+  }
+  const cal=button([7,30].some(active)?'自定义':shortDay(s.from)+' – '+shortDay(s.to),'CalendarDays',range);
+  cal.title=s.from+' 至 '+s.to;
+  function aggregate(list,k,unit='条作品'){
+    const measured=list.filter(r=>Number.isFinite(r[k]));
+    const value=(measured.some(r=>r.approx?.[k])?'约 ':'')+number(sum(measured.map(r=>r[k])));
+    const scope=list.length?'覆盖 '+measured.length+' / '+list.length+' '+unit:'暂无记录';
+    return {measured,value,scope};
+  }
+  const fans=aggregate(current,'fans','个账号');
+  const summary=works?'按发布日期筛选，数值为最近采集的累计值':dash?'按发布日期统计作品，账号取区间内最新数据':'每项取所选日期内最后一次有效记录';
+  const toolbar=div('mx-head',[split(n('h2','',title),muted('本机账号'+(last?'　更新于 '+shortDay(day(last))+' '+stamp(last).slice(-8,-3):''))),
+   split(button('导出','ArrowUpFromLine',exp),button(busy?s.progress+' · 停止':'更新数据','RefreshCw',()=>action(),'mx-primary'),button('更多','Ellipsis',showMore))]);
+  const picker=div('mx-tools',[split(pick('选择平台',s.platform,pList,v=>change({platform:v,owner:'',sort:''})),
+    pick('选择账号',s.owner,[['','全部账号'],...d.accounts.filter(a=>!s.platform||a.platform===s.platform).map(a=>[a.id,a.name+' · '+names[a.platform]])],v=>change({owner:v})),
+    button(s.kw||'筛选','ListFilter',filter,s.kw?'mx-ink':''),!dash&&Object.keys(keys).length?button('字段','SlidersHorizontal',fields):null),
+    split(div('mx-seg',[7,30].map(v=>btn('近 '+v+' 天',()=>duration(v),active(v)?'on':''))),cal)]);
+  root.replaceChildren(toolbar,picker);
+  const accountName=a=>split(badge(a.platform),div('mx-stack',[caption(a.name),muted(names[a.platform]||a.platform)]));
+  if(issues.length){
+    const affected=new Set(issues.map(x=>x.a.id)).size;
+    const failed=issues.filter(x=>x.issue==='采集失败');
+    const failedCount=new Set(failed.map(x=>x.a.id)).size;
+    const scope='涉及 '+(failedCount||affected)+' / '+accounts.length+' 个账号'+
+      (failedCount&&affected>failedCount?'，另有 '+(affected-failedCount)+' 个账号数据不完整':'');
+    const note=failed.length?(failed.some(x=>x.at)?'采集失败，已保留历史数据':'采集失败，查看原因'):'部分数据未取得';
+    const detail=()=>modal('采集情况',div('mx-detail',[
+      ...issues.map(({a,mode,issue,at,log})=>div('mx-stack',[
+        accountName(a),txt((mode==='works'?'作品':'账号')+' · '+issue+(log?.error?' · '+log.error:'')),
+        muted((log?.at?'最近尝试 '+stamp(log.at)+'　':'')+(at?'最近有效记录 '+stamp(at):'暂无有效记录'))
+      ])),
+      button('查看采集记录','History',()=>{DY.closeModal();goCenter('settings')})
+    ]));
+    root.append(div('mx-health',[
+      split(button(note,'CircleAlert',detail,'mx-warn'),txt(scope)),
+      muted('仅汇总本机已有记录，点开查看账号和最近有效时间')
+    ]));
+  }
+  function workTitle(r){
+   const full=compact(r.title);
+   const brief=full.match(/^(.{7,40}?)\s+(?=[\u4e00-\u9fa5#【])/u)?.[1];
+   const b=btn(dash&&brief&&full.length>32?brief:full,()=>info(r),'mx-title');b.title=r.title||'';
+   return split(badge(r.platform),div('mx-stack',[b,caption((r.name||byId.get(r.owner)?.name||'')+'　'+(names[r.platform]||r.platform)+'　'+(r.time?.slice(0,10)||'日期未知'),'mx-sub')]))
+  }
+  function info(r){
+   const metrics=workKeys;
+   const detail=Object.entries(metrics).filter(([k])=>r[k]!=null);
+   modal('作品详情',div('mx-detail',[n('h3','',compact(r.title)),muted((names[r.platform]||'')+' · '+r.name+'　'+(r.time||'发布时间未知')),muted('采集于 '+stamp(r.at)),
+    div('mx-values',detail.map(([k,v])=>div('mx-stack',[muted(v),n('strong','',val(r,k))]))),
+    r.url?button('打开原文','ArrowUpRight',()=>rpc('center.open',{url:r.url})):null,
+    ...Object.entries(r.points||{}).sort(([a],[b])=>b.localeCompare(a)).map(([dt,x])=>txt(dt+'　'+detail.filter(([k])=>x[k]!=null).map(([k,v])=>v+' '+val(x,k)).join('　')))]))
+  }
+  function accountInfo(a){
+   modal('账号详情',div('mx-detail',[accountName(a),muted('最近采集 '+stamp(a.at)),a.note?txt(a.note):null,
+    ...Object.entries(keys).filter(([k])=>a[k]!=null).map(([k,v])=>div('mx-between',[txt(v),muted(a.daysByKey[k]||''),n('strong','',val(a,k))])),
+    ...a.hs.map(h=>muted(h.day+'　'+Object.entries(keys).filter(([k])=>h[k]!=null).map(([k,v])=>v+' '+val(h,k)).join('　'))),
+    split(button('查看作品','FileText',()=>{DY.closeModal();openView('works',{platform:a.platform,owner:a.id,kw:''})}),a.supported?button('更新账号','RefreshCw',()=>{DY.closeModal();return action(a.id)}):null)]))
+  }
+  const empty=(msg)=>div('mx-empty',[muted(msg),button('重置筛选','Undo2',()=>{duration(30);change({kw:'',owner:'',platform:''})}),button('查看采集记录','History',()=>goCenter('settings'))]);
+  const sorted=(list,k,desc=true)=>list.slice().sort((a,b)=>a[k]==null?b[k]==null?0:1:b[k]==null?-1:(b[k]-a[k])*(desc?1:-1));
+  const bars=(v,max)=>div('mx-track',n('i','',null,{style:'width:'+Math.min(100,Math.max(0,100*v/(max||1)))+'%'}));
+  if(dash){
+   const metrics=[['playN','播放','CirclePlay'],['reads','阅读','BookOpen'],['likeN','点赞 / 赞同','Sparkles'],['commentN','评论','MessageCircle'],['saveN','收藏','BookMarked'],['shareN','分享','Send']];
+   const k=(available.some(x=>Number.isFinite(x[s.rank]))?s.rank:null)||metrics.find(([key])=>available.some(x=>x[key]!=null))?.[0]||'playN';
+   const rank=sorted(available.filter(x=>Number.isFinite(x[k])),k),peak=rank[0]?.[k];
+   const label=workKeys[k];
+   root.append(div('mx-over',[div('mx-between',[n('h3','','已收录作品　'+workCount+(workCount==='—'?'':' 条')),muted('按发布日期筛选，以下为作品累计值')]),
+    div('mx-totals',metrics.map(([key,t,icon])=>{
+     const {measured,value,scope}=aggregate(available,key);
+     const b=btn([split(ico(icon,17),txt(t)),n('strong','',value),muted(scope)],()=>change({rank:key}),'mx-measure'+(k===key?' on':''));
+     b.disabled=!measured.length;b.title=measured.length?'按'+t+'查看作品排名':'尚无该指标，可切换时间范围';return b
+    }))]));
+   const toplist=rank.slice(0,5).map((r,i)=>div('mx-work',[txt(i+1,'mx-order'),workTitle(r),div('mx-end',[n('b','',val(r,k)),bars(r[k],peak)])]));
+   const link=btn('全部作品',()=>openView('works',{sort:k,kw:''}),'mx-link');
+   const fanOrder=sorted(s.byChange?current.filter(a=>Number.isFinite(a.change)):fans.measured,s.byChange?'change':'fans'),missing=current.filter(a=>!a.at);
+   const switchRank=div('mx-seg',['粉丝数','日增'].map((t,i)=>btn(t,()=>change({byChange:!!i}),!!s.byChange===!!i?'on':'')));
+   const availableTotal=sum(rank.map(x=>x[k]));
+   const contribution=availableTotal>0&&rank.length>=3&&peak>rank.at(-1)[k]?Math.round((rank[0][k]+rank[1][k])*100/availableTotal):null;
+   const scopeHint=contribution>0?muted('前两条占已统计'+label+'的 '+contribution+'%'):null;
+   const accts=fanOrder.slice(0,5).map(a=>{
+    const b=btn([accountName(a),div('mx-end',[s.byChange?delta(a.change):n('b','',val(a,'fans')),s.byChange?muted(a.compare||'区间内净增'):a.change!=null?split(muted('日增'),delta(a.change)):muted(shortDay(a.daysByKey.fans||day(a.at))+' 记录')])],()=>accountInfo(a),'mx-owner');
+    b.title=a.compare||'查看账号详情';return b
+   });
+   root.append(div('mx-duo',[
+    wrap('作品'+label+'榜',split(scopeHint,link),toplist.length?div('mx-ranks',toplist):empty('这段时间没有可排名的'+label+'数据')),
+    wrap('账号表现',switchRank,accts.length?div('mx-ranks',accts):div('mx-empty',[muted(s.byChange?'需要连续两天的粉丝数据':'暂无粉丝记录')]))
+   ]));
+   const foot=div('mx-health',[split(ico('UsersRound'),txt('粉丝合计'),n('b','',fans.value),muted(fans.scope),btn('全部账号',()=>openView('accounts',{sort:'fans'}),'mx-link')),missing.length?button(missing.length+' 个账号暂无数据','CircleAlert',()=>modal('暂无数据的账号',div('mx-detail',[...missing.map(accountName),button('查看账号','UsersRound',()=>{DY.closeModal();openView('accounts')})])),'mx-warn'):null]);
+   root.append(foot);
+   drawDash(accounts,mine,available,history);return
+  }
+  const visualDefault=works?'playN':'fans';
+  const rows=s.visible.includes(s.sort)?sorted(data,s.sort,s.desc):works?data.slice().sort((a,b)=>(b.time||'').localeCompare(a.time||'')):sorted(data,visualDefault);
+  const max=Math.max(1,Math.ceil(rows.length/s.size));s.page=Math.min(s.page,max);
+  const stats=works?[
+    ['已收录作品',{value:workCount}],['累计播放',aggregate(data,'playN')],
+    ['累计阅读',aggregate(data,'reads')],['点赞 / 赞同',aggregate(data,'likeN')]
+  ]:[
+    ['账号数',{value:number(data.length)}],['粉丝合计',fans],
+    ['有记录',{value:number(data.filter(a=>a.at).length)}],['暂无数据',{value:number(data.filter(a=>!a.at).length)}]
+  ];
+  root.append(div('mx-band',stats.map(([label,{value,scope}])=>div('mx-stack',[
+    split(muted(label),n('b','',value)),scope?muted(scope):null
+  ]))));
+  const heads=s.visible.map(k=>n('th','',btn(keys[k]+' '+(s.sort===k?s.desc?'↓':'↑':'↕'),()=>change({desc:s.sort!==k||!s.desc,sort:k}),'mx-sort')));
+  const trend=!works&&s.visible.includes('fans');
+  const table=n('table','mx-table '+(works?'mx-works':'mx-accounts'),[n('thead','',n('tr','',[n('th','',works?'作品 / 发布日期':'账号 / 平台',{style:'width:'+(works?40:30)+'%'}),...heads,trend?n('th','','粉丝日增'):null,n('th','','操作')])),
+   n('tbody','',rows.slice((s.page-1)*s.size,s.page*s.size).map(r=>n('tr','',[
+    n('td','',works?workTitle(r):btn(accountName(r),()=>accountInfo(r),'mx-who')),
+    ...s.visible.map(k=>n('td',k===s.sort?'mx-selected':'',[txt(val(r,k)),!works&&r.daysByKey[k]&&r.daysByKey[k]!==day(r.at)?muted(shortDay(r.daysByKey[k])+' 记录'):null],{title:!works?r.daysByKey[k]||'':keys[k]})),
+    trend?n('td','',delta(r.change),{title:r.compare||'需要区间内连续两天的粉丝数'}):null,
+    n('td','',split(btn('详情',()=>works?info(r):accountInfo(r),'mx-link'),!works&&r.supported?btn(ico('RefreshCw',14),()=>action(r.id),'mx-link'):null))
+   ])))],{style:'min-width:'+(335+94*(s.visible.length+(trend?1:0)))+'px;--cols:'+(s.visible.length+(trend?1:0))});
+  const pager=split(button('上一页','ChevronLeft',()=>change({page:Math.max(1,s.page-1)})),txt(s.page+' / '+max),button('下一页','ChevronRight',()=>change({page:Math.min(max,s.page+1)})),pick('每页数量',s.size,[10,20,50,100].map(x=>[x,x+' 条/页']),v=>change({size:+v})));
+  const reset=btn('恢复常用列',()=>{delete s.columns[fk];s.fieldKey=null;s.sort='';paint()},'mx-link');
+  root.append(wrap(works?'作品明细':'账号明细',split(muted(summary),reset),rows.length?div('mx-tablebox',table):empty('没有符合筛选条件的记录')),div('mx-between',[muted('共 '+rows.length+' 条　— 表示未采集到该指标'),pager]));
+  if(!works)root.querySelectorAll('.mx-table td:last-child button:nth-child(2)').forEach(b=>b.title='更新此账号');
+ }
+
+ function drawDash(accounts,mine,available,history){
+  const isAccount=s.dim==='账号维度';
+  
+  const labels={fans:'粉丝',playN:'播放/阅读数',commentN:'评论数',likeN:'点赞数',saveN:'收藏数',shareN:'转发数',expose:'曝光数'};
+  const dates=[];
+  for(let t=Math.max(Date.parse(s.from),Date.parse(s.to)-89*86400000);t<=Date.parse(s.to);t+=86400000)dates.push(new Date(t).toISOString().slice(0,10));
+  const days=dates.slice(-90),toMap=new Map(d.history.map(h=>[h.accountId+'|'+h.day,h]));
+  const diffs=(day,k)=>{
+    const prev=new Date(Date.parse(day)-86400000).toISOString().slice(0,10);
+    const records=isAccount?mine:available;
+    const values=k==='fans'?accounts.map(a=>[toMap.get(a.id+'|'+day),toMap.get(a.id+'|'+prev)]):records.map(a=>[a.points?.[day],a.points?.[prev]]);
+    return sum(values.map(([end,start])=>{
+     const field=k==='playN'&&end?.playN==null&&start?.playN==null?'reads':k;
+     return Number.isFinite(end?.[field])&&Number.isFinite(start?.[field])?end[field]-start[field]:null;
+    }));
+  };
+  const metrics=Object.keys(labels).filter(k=>isAccount||k!=='fans');
+  if(!metrics.includes(s.metric))s.metric=metrics[0];
+  const series=Object.fromEntries(metrics.map(k=>[k,days.map(day=>diffs(day,k))]));
+  const daysWithValues=days.map((date,i)=>({date,i})).filter(({i})=>metrics.some(k=>Number.isFinite(series[k][i]))).reverse();
+  const dims=div('mx-seg',['账号维度','作品维度'].map((t,i)=>btn(i?'区间发布作品':'所有作品',()=>{s.dim=t;paint()},s.dim===t?'on':'')));
+  const rows=daysWithValues.map(({date,i})=>n('tr','',[n('td','',date),...metrics.map(k=>n('td','',delta(series[k][i]))) ]));
+  const list=n('table','mx-changes',[n('thead','',n('tr','',[n('th','','日期'),...metrics.map(k=>n('th','',labels[k]))])),n('tbody','',rows)]);
+  root.append(wrap('每日变化',dims,div('mx-stack',[muted(('仅计算相邻两天都有记录的变化，横线表示无法比较')+'。最多展示最近 90 天。'),rows.length?div('mx-tablebox',list):muted('尚无可比的日期，隔天再更新一次即可比较。')])));
+ }
+ await update();
+};
+})();

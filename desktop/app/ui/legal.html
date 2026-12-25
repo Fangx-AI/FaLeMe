@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>发了么 · 使用说明与数据说明</title>
+<link rel="icon" href="/ui/faleme.png">
+<style>
+  :root { --ink:#1f2321; --sub:#6b7370; --line:#e7ece9; --brand:#006a83; --bg:#f5f9fa; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 40px 22px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--sub); margin: 0 0 26px; font-size: 14px; }
+  .tabs { display:flex; gap:10px; margin: 0 0 22px; }
+  .tabs button { border:1px solid var(--line); background:#fff; color:var(--ink); padding:8px 16px; border-radius:999px; cursor:pointer; font-size:14px; }
+  .tabs button.on { background:var(--brand); border-color:var(--brand); color:#fff; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding: 26px 26px 8px; }
+  h2 { font-size: 18px; margin: 26px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  p, li { color:#333a37; }
+  ul { padding-left: 20px; }
+  .note { background:#fffbeb; border:1px solid #f3e2b3; border-radius:10px; padding:12px 14px; color:#7a5d12; font-size:13.5px; margin: 18px 0 6px; }
+  footer { color:var(--sub); font-size:12.5px; text-align:center; margin-top:26px; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><img src="/ui/faleme.png" alt="" width="30" height="30" style="vertical-align:-5px;margin-right:9px">发了么</h1>
+  <p class="lead">使用说明与数据说明</p>
+  <div class="tabs">
+    <button id="tab-terms" class="on" onclick="show('terms')">使用说明</button>
+    <button id="tab-privacy" onclick="show('privacy')">数据与隐私说明</button>
+  </div>
+  <div id="terms" class="card">
+    <h2>连接自己的频道</h2>
+    <p>在「频道管理」里选择平台，使用自己的账号登录。连接成功后，可用功能取决于平台和账号。想先熟悉流程，可以选择「本地演练」，它使用模拟页面。</p>
+    <h2>发布前核对</h2>
+    <p>填写正文或选择本机文件后，核对标题、正文、附件、频道和时间。保存草稿不会建立排期或公开发布。</p>
+    <p>平台审核中、登录过期或结果待核实，都不能据此认定作品已公开。遇到结果不明，请先查原单和平台后台，避免重复提交。</p>
+    <h2>版本与连接</h2>
+    <p>发了么使用本机数据目录，未启用旧版更新服务和旧版开放接口。平台登录、发布、查询数据和回复消息等操作需要联网。</p>
+  </div>
+  <div id="privacy" class="card hide">
+    <h2>本机保存的内容</h2>
+    <p>使用过程中，本机会保存账号信息、浏览器登录状态、稿件和附件、排期、发布记录、采集数据及运行日志。浏览器会话由对应的本机浏览器配置或分区保存。</p>
+    <p>移除频道和删除稿件是不同的操作。历史记录、导出文件及已经制作的备份可能保留原有内容。请妥善保管数据目录、导出文件和备份。</p>
+    <h2>平台和外部服务</h2>
+    <p>登录和操作账号时，客户端会访问对应平台。启动时，客户端可能为本版已保存的频道核对登录状态和昵称。平台页面、头像等资源也可能产生网络请求。启用定时采集或消息监测后，后台会按设置访问对应服务。</p>
+    <p>使用模型分析或文案功能时，所选文本或数据可能会发送到配置的模型服务。提交前请先核对内容和目标服务。</p>
+    <p>关闭窗口后，应用可能仍在托盘运行。若要暂停已确认的任务，请先检查排期和执行状态。</p>
+  </div>
+  <footer>发了么 · 功能说明</footer>
+</div>
+<script>
+  function show(k) {
+    document.getElementById('terms').classList.toggle('hide', k !== 'terms');
+    document.getElementById('privacy').classList.toggle('hide', k !== 'privacy');
+    document.getElementById('tab-terms').classList.toggle('on', k === 'terms');
+    document.getElementById('tab-privacy').classList.toggle('on', k === 'privacy');
+  }
+  if(new URLSearchParams(location.search).get('tab')==='privacy')show('privacy');
+</script>
+</body>
+</html>

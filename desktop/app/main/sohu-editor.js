@@ -1,0 +1,1 @@
+const wait=ms=>new Promise(r=>setTimeout(r,ms)); async function call(wc,fn,payload){if(wc.isDestroyed()||new URL(wc.getURL()).origin!=='https://mp.sohu.com')throw Error('请重新登录搜狐号');return wc.mainFrame.executeJavaScript('('+fn.toString()+')('+JSON.stringify(payload)+')',true)}module.exports={call,wait};

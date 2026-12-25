@@ -1,0 +1,437 @@
+{
+  "login": {
+    "checks": [
+      93,
+      21
+    ],
+    "penguinScenarios": 7,
+    "tests": {
+      "tests/login-expiry.cjs": "4f082e2587189d257c035469b974147707329623ceddfebe56c8485b4e4d741d",
+      "tests/login-penguin.cjs": "800584b8fe28206d11d63a34579ea7810950f52e0d1ab082a8542e09d9a9b8bf",
+      "tests/login-feedback.cjs": "f4548cc7509583d0be3860ba64b61f28c5c1e023ecf04952366342a8a450e5ea"
+    },
+    "offline": true,
+    "ui": "a392b1b19c9f"
+  },
+  "product": "发了么",
+  "version": "1.1.0",
+  "date": "2026-12-24",
+  "candidate": true,
+  "base": "f03e9975a98dfc4b86474ab9a5baffb5850c604e",
+  "digest": "6541ff1d6e2a8b261dd30c56bc68accf2d944920273287390c2402cff16b0f86",
+  "suites": [
+    {
+      "id": "protect",
+      "ok": true,
+      "exit": 0,
+      "ms": 462
+    },
+    {
+      "id": "local-library",
+      "ok": true,
+      "exit": 0,
+      "ms": 252
+    },
+    {
+      "id": "resize",
+      "ok": true,
+      "exit": 0,
+      "ms": 287
+    },
+    {
+      "id": "login-dept",
+      "ok": true,
+      "exit": 0,
+      "ms": 406
+    },
+    {
+      "id": "login-protocol",
+      "ok": true,
+      "exit": 0,
+      "ms": 293
+    },
+    {
+      "id": "stats-dept---strict",
+      "ok": true,
+      "exit": 0,
+      "ms": 597
+    },
+    {
+      "id": "rules",
+      "ok": true,
+      "exit": 0,
+      "ms": 270
+    },
+    {
+      "id": "inbox-dept",
+      "ok": true,
+      "exit": 0,
+      "ms": 956
+    },
+    {
+      "id": "owner-app",
+      "ok": true,
+      "exit": 0,
+      "ms": 13707
+    },
+    {
+      "id": "core-delivery",
+      "ok": true,
+      "exit": 0,
+      "ms": 14921
+    },
+    {
+      "id": "h5-login",
+      "ok": true,
+      "exit": 0,
+      "ms": 1471
+    },
+    {
+      "id": "h5-inbox",
+      "ok": true,
+      "exit": 0,
+      "ms": 667
+    },
+    {
+      "id": "h5-cross",
+      "ok": true,
+      "exit": 0,
+      "ms": 12427
+    },
+    {
+      "id": "h5-core",
+      "ok": true,
+      "exit": 0,
+      "ms": 2378
+    },
+    {
+      "id": "accept-delivery",
+      "ok": true,
+      "exit": 0,
+      "ms": 23545
+    },
+    {
+      "id": "06-03",
+      "ok": true,
+      "exit": 0,
+      "ms": 5362
+    },
+    {
+      "id": "h5-accept",
+      "ok": true,
+      "exit": 0,
+      "ms": 15598
+    },
+    {
+      "id": "h5-ui",
+      "ok": true,
+      "exit": 0,
+      "ms": 317
+    },
+    {
+      "id": "manual-demo",
+      "ok": true,
+      "exit": 0,
+      "ms": 11970
+    },
+    {
+      "id": "accept-delivery---bypass",
+      "ok": true,
+      "exit": 0,
+      "ms": 36087
+    },
+    {
+      "id": "pages-full",
+      "ok": true,
+      "exit": 0,
+      "ms": 36202
+    },
+    {
+      "id": "dual-ui",
+      "ok": true,
+      "exit": 0,
+      "ms": 13941
+    },
+    {
+      "id": "accept-delivery---editor",
+      "ok": true,
+      "exit": 0,
+      "ms": 17973
+    },
+    {
+      "id": "accept-delivery---restore",
+      "ok": true,
+      "exit": 0,
+      "ms": 11987
+    }
+  ],
+  "extra": [
+    "tests/login-expiry.cjs",
+    "tests/login-penguin.cjs",
+    "tests/login-feedback.cjs",
+    "tests/login-feedback.cjs --transitions",
+    "tests/navigation.cjs current",
+    "tests/order-ui.cjs",
+    "tests/record-confirm.cjs",
+    "tests/records.cjs",
+    "tests/records.cjs --edge",
+    "tests/retry.cjs app",
+    "ux/06-02.cjs",
+    "ux/06-05.cjs",
+    "ux/test-image-order.cjs",
+    "ux/image-preflight.cjs --check",
+    "legacy/check.cjs",
+    "tests/safety-fixes-15.cjs",
+    "tests/xhs-topics17.cjs",
+    "tests/xhs-series17.cjs",
+    "tests/xhs-series-ui17.cjs",
+    "tests/series-pack17.cjs",
+    "tests/series-boundaries17.cjs",
+    "tests/bridge17.cjs",
+    "tests/drafts17.cjs",
+    "tests/reschedule17.cjs"
+  ],
+  "navigation": {
+    "base": "21544796617b5849a8167a4c682adeb0598554f7",
+    "oldFailures": 29,
+    "oldChecks": 66,
+    "checks": 71,
+    "failed": 0,
+    "offline": true
+  },
+  "records": {
+    "checks": [
+      120,
+      37
+    ],
+    "loaded": "64c535e4a63c",
+    "independentRepeat": false
+  },
+  "offline": true,
+  "realLogin": false,
+  "published": false,
+  "recovery": {
+    "files": 218,
+    "results": [
+      {
+        "id": "tests-login-expiry.cjs",
+        "cmd": "tests/login-expiry.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 553
+      },
+      {
+        "id": "tests-login-penguin.cjs",
+        "cmd": "tests/login-penguin.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 316
+      },
+      {
+        "id": "tests-login-feedback.cjs",
+        "cmd": "tests/login-feedback.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 15705
+      },
+      {
+        "id": "tests-login-feedback.cjs_--transitions",
+        "cmd": "tests/login-feedback.cjs --transitions",
+        "ok": true,
+        "exit": 0,
+        "ms": 6482
+      },
+      {
+        "id": "tests-navigation.cjs_current",
+        "cmd": "tests/navigation.cjs current",
+        "ok": true,
+        "exit": 0,
+        "ms": 17251
+      },
+      {
+        "id": "tests-order-ui.cjs",
+        "cmd": "tests/order-ui.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 18438
+      },
+      {
+        "id": "tests-record-confirm.cjs",
+        "cmd": "tests/record-confirm.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 667
+      },
+      {
+        "id": "tests-records.cjs",
+        "cmd": "tests/records.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 31064
+      },
+      {
+        "id": "tests-records.cjs_--edge",
+        "cmd": "tests/records.cjs --edge",
+        "ok": true,
+        "exit": 0,
+        "ms": 16272
+      },
+      {
+        "id": "tests-retry.cjs_app",
+        "cmd": "tests/retry.cjs app",
+        "ok": true,
+        "exit": 0,
+        "ms": 309
+      },
+      {
+        "id": "ux-06-02.cjs",
+        "cmd": "ux/06-02.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 366
+      },
+      {
+        "id": "ux-06-05.cjs",
+        "cmd": "ux/06-05.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 509
+      },
+      {
+        "id": "ux-test-image-order.cjs",
+        "cmd": "ux/test-image-order.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 509
+      },
+      {
+        "id": "ux-image-preflight.cjs_--check",
+        "cmd": "ux/image-preflight.cjs --check",
+        "ok": true,
+        "exit": 0,
+        "ms": 435
+      },
+      {
+        "id": "legacy-check.cjs",
+        "cmd": "legacy/check.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 8702
+      },
+      {
+        "id": "tests-safety-fixes-15.cjs",
+        "cmd": "tests/safety-fixes-15.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 7735
+      },
+      {
+        "id": "tests-xhs-topics17.cjs",
+        "cmd": "tests/xhs-topics17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 876
+      },
+      {
+        "id": "tests-xhs-series17.cjs",
+        "cmd": "tests/xhs-series17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 71473
+      },
+      {
+        "id": "tests-xhs-series-ui17.cjs",
+        "cmd": "tests/xhs-series-ui17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 75976
+      },
+      {
+        "id": "tests-series-pack17.cjs",
+        "cmd": "tests/series-pack17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 729
+      },
+      {
+        "id": "tests-series-boundaries17.cjs",
+        "cmd": "tests/series-boundaries17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 9264
+      },
+      {
+        "id": "tests-bridge17.cjs",
+        "cmd": "tests/bridge17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 1278
+      },
+      {
+        "id": "tests-drafts17.cjs",
+        "cmd": "tests/drafts17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 22811
+      },
+      {
+        "id": "tests-reschedule17.cjs",
+        "cmd": "tests/reschedule17.cjs",
+        "ok": true,
+        "exit": 0,
+        "ms": 27858
+      }
+    ],
+    "scripts": {
+      "build-series.cjs": "a14cc3c8e033b6c7028a4e4c9572ecc1e1879390b97c2dcc32a416812fee7e92",
+      "legacy/check.cjs": "0e2c34ae656e457d740b6183688da8bd79e6b24917b425a31526d5838fdddacb",
+      "run.cjs": "fd190a69a2db14c3ee4824bfc80da56cc079affbaa3ae7922fc631873f51d5bb",
+      "tests/06-03.cjs": "1f3bc3fb56955e007497ace014f0ef39df201532521227e41540d9fa6f9a64f2",
+      "tests/accept-delivery.cjs": "62b2c523a4c085df02c6fdaff965a0e835770cba45f0cced4e846da5143e3853",
+      "tests/bridge17.cjs": "e7c9df1caf3e8c0407118689ad179f9ccec6c3e18e609cab4f7e1a12194490c9",
+      "tests/core-delivery.cjs": "78b0a81d7ec74e81d7bba9187784c5f09829e6650aeaad21604e30bc1970c561",
+      "tests/drafts17.cjs": "f2a685f21c7689620f631b9b2baaf1c117383f958dbc2df5b47bdcf8c4b2fce2",
+      "tests/dual-ui.cjs": "aea597fbcc7e163bd6fd58b5d15b3c0d0944c22ecd143310a15a2d96718e7c66",
+      "tests/h5-accept.cjs": "0f2f829805ec0eee40909acb0240db140017ffae8cff756eaa19ec46b04fecab",
+      "tests/h5-core.cjs": "eeae12e7110241c81c7cfe54111be688b78fa6fa06d83a4afa3c7cc35ccea4fb",
+      "tests/h5-cross.cjs": "a54f198945d097badb165af654c7fb55020136b2455966eff8c5aea63355cfcb",
+      "tests/h5-inbox.cjs": "76dc515f6e95acc03e09eb90ef32699c77b94a77303edc0c26f0391aaf562fb3",
+      "tests/h5-login.cjs": "695d9a607f5fa0fe63c8c8288b8a2a0615d9268688cf717ba6c25aa9d554ce03",
+      "tests/h5-ui.cjs": "f96b36f0cbf3a03f903df5b15c8e6949b8849f6142528e6670df84e41661fb52",
+      "tests/inbox-dept.cjs": "ddf22624967465a5ec31c0d5f238d0e3b65cdfda272f881623fd494a11105cab",
+      "tests/local-library.cjs": "b144f514c95bd04e022500b89c274e8eba5a931e77b76d8f6d827a3628658d3d",
+      "tests/login-dept.cjs": "bb99834293eb0a88ab6defc22846709507c11f6eebed510643eb30898a96ea9f",
+      "tests/login-expiry.cjs": "4f082e2587189d257c035469b974147707329623ceddfebe56c8485b4e4d741d",
+      "tests/login-feedback.cjs": "f4548cc7509583d0be3860ba64b61f28c5c1e023ecf04952366342a8a450e5ea",
+      "tests/login-penguin.cjs": "800584b8fe28206d11d63a34579ea7810950f52e0d1ab082a8542e09d9a9b8bf",
+      "tests/login-protocol.cjs": "ceb93873f284a324f3fd931ec1201eed8b2ecd15a85eab35954cc525db1f2236",
+      "tests/manual-demo.cjs": "2f8e1316e210aa0689914303ebe7c086eee243e464f86625612642bf253b9999",
+      "tests/navigation.cjs": "daad3103eddb5c59826700e114ca3fc3f9eebd82cd95f13af481defc6a025552",
+      "tests/order-ui.cjs": "e30d0409e7f0c76aa7bd7895255292c2ff01a30e692a4868c568d30207c529a2",
+      "tests/owner.cjs": "47dfa5a16effa9668920032fe3f24bfe18317f40ab5a5b76473a24f114c797d0",
+      "tests/pages.cjs": "fd594d03699a3d6a7e0ba014f5f0d7517a990309b76f4c17495317dd4db6421b",
+      "tests/protect.cjs": "10174d1c04d37b113a5cafc841184191239ce1b0132e3874a40f3226d81f4750",
+      "tests/record-confirm.cjs": "bb2e28ee9e70d0e9d01add952893bfb432227555a00c0c5ff73529df398370dd",
+      "tests/records-edge.cjs": "a96777db679db03f6fcdbbb58d5709f0ccc845e314fd3bb03c156c7da6defa50",
+      "tests/records-fixture.cjs": "68d22c3eca7148c3cc8de6ae445069ef1afc365779800cb3961c48e7cd67241b",
+      "tests/records-scenarios.cjs": "4427271b9804c18f480d912c3d0a3882c97cd2ad49f299eced41f57a962f6977",
+      "tests/records.cjs": "e7d47e719181fb4575bce37b8734957da986b7025ae6e9d46c74b092683bcdb6",
+      "tests/reschedule17.cjs": "cdc3b683e4cc8e7d1b2da025e720ba75cb5171b2b69f5129754c6a847d1da8bf",
+      "tests/resize.cjs": "a364133bc34b7a7b75494ff82a15680a31c662fd5cf14bbad476368958177710",
+      "tests/retry.cjs": "fc2b07746b057a3e521a8b3ff58c5c0258c61ae0cdc6bf93969ff8972cf493e9",
+      "tests/rules.cjs": "c85def96ed207749cc20bb5b8e00521a07c4a5baa9ede50c89752facfa7ceca8",
+      "tests/safety-fixes-15.cjs": "b17829a26a8d9e16a611a01290abe6914711bf9aadb3b8d70da5ff2000d5e10d",
+      "tests/series-boundaries17.cjs": "fff7e04ef0ed60d3a49b2209a8365344a1727b0ae4773d5f958e3a9f23755405",
+      "tests/series-pack17.cjs": "67ba05350e5ef3ae4f00a0abf90977372ad8ba07630681a130a9b343f1fcea16",
+      "tests/stats-dept.cjs": "26c1ce4da477209ff5ea4a14db0e0441e32b29e13ad557f95f1e71e8b393e779",
+      "tests/xhs-series-ui17.cjs": "4ca68b78abacae9cb668732f879c05b3ecc5f1a9e3ab229fc620d5d49a5a9da9",
+      "tests/xhs-series17.cjs": "2be8cb40bfefd80b79a7227d0fc54b63ce2cae024ca8cf6eafa05e312d2996ab",
+      "tests/xhs-topics17.cjs": "adf937bfada15b99e9aac4c8e16a557ae8a606797acc47a8b6c6c12753aab3c1",
+      "ux/06-02.cjs": "8e8f34c6229d257d05502c1e7f164f22c82afbdffc29d2ce566bb3137a018e99",
+      "ux/06-05.cjs": "277a46638a1cdd467d88ecdb2657ec43c788c53d0162036bb2190c035e4317aa",
+      "ux/image-preflight.cjs": "37ac410cd9201bfa3945d36eff44c07f56b319c62aaa8b0695d5d7f5f1d385bd",
+      "ux/test-image-order.cjs": "ab6e4454cf0b2bff4effccd69ffec7fbf57b444f952c0893f1f2b9bb7ed4e106",
+      "verify-build.cjs": "3c67630d0ccc83dc7ccda39b4ee6ccb933fcfea1570ac7715e5399c6ed3657ca"
+    }
+  }
+}

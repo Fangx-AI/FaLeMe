@@ -1,0 +1,304 @@
+/* Harbor · operations workspaces. Queries follow the actual content pane,
+   including when a desktop side panel is expanded. */
+#content[data-hbo],body:has(#content[data-hbo]) #modal{
+  --o:var(--hb-accent,#006a83);--om:var(--hb-muted,#607485);--oi:var(--hb-ink,#102838);
+  --os:var(--hb-soft,#dff4f6);--ol:var(--hb-line,#e0e9ee);--ot:#f4f9fb;
+  --opad:clamp(18px,2.1vw,36px);--green:var(--o);--green-d:#00586e;--green-l:var(--os);
+  --border:var(--ol);--text:var(--oi);--text-2:#3d5869;--text-3:var(--om);
+  color:var(--oi);font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums;
+}
+#content[data-hbo]{container:hbo / inline-size;background:#f8fbfd;padding:0;overflow:auto;scrollbar-color:#ccdde5 transparent;scrollbar-width:thin}
+#content[data-hbo] :is(.page,#pageNotify,.mx-root,.dc-root){margin:0 auto;min-width:0;width:100%;max-width:1540px;padding:24px var(--opad) 38px}
+#content[data-hbo] :is(.page-head,.hbo-head){display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:21px}
+#content[data-hbo] :is(.page-head,.hbo-head)>div:first-child,#content[data-hbo] .hbo-intro{flex:1 1 320px;min-width:0}
+#content[data-hbo] :is(.page-head .sub,.hbo-intro p,.hbo-step p){font-size:14px;color:var(--om);margin:5px 0 0;overflow-wrap:anywhere}
+#content[data-hbo] :is(.page-head,.hbo-head,.mx-root,.dc-root,.ci) h2{font-family:inherit;font-size:27px;font-weight:700;line-height:1.28;margin:0;color:var(--oi);letter-spacing:-.45px}
+#content[data-hbo] :is(h3,.card-h h3,.page>.card>div[style^="font-weight:600"]:first-child){font-size:17px;line-height:1.5;font-weight:650;color:var(--oi);margin:0}
+#content[data-hbo] :is(.page-acts,.card-h,.filters,.form-row,.row){flex-wrap:wrap;gap:10px}
+#content[data-hbo] :is(.small,.sub,.hint,.xs-note,.env-time){font-size:13px;line-height:1.65}
+#content[data-hbo] :is(.small,.sub)[style*="color:#8d938f"],#content[data-hbo] .small[style*="color:#5c6360"]{color:var(--om)!important}
+#content[data-hbo] :is(.card,.mx-panel,.mx-band,.mx-over,.dc-root .dc-card,.dc-root .dc-source,.hbo-help,.hbo-guide,.noti-list,.hbo-band){
+  min-width:0;background:white;border:1px solid var(--ol);border-radius:16px;
+  box-shadow:0 3px 12px #12364f04,0 1px 1px #12364f03;
+}
+#content[data-hbo] .card{padding:21px 23px;margin-top:15px}
+#content[data-hbo] .card-h{display:flex;align-items:center;margin-bottom:14px}
+#content[data-hbo] :is(.btn,.hbo-button,.segmented button,.chip){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;font-size:14px;line-height:1.35;font-weight:550;white-space:nowrap;border-radius:9px;cursor:pointer}
+#content[data-hbo] :is(.btn,.hbo-button){background:#fff;color:var(--oi);border:1px solid #d6e3e9;padding:8px 14px;box-shadow:0 1px 2px #15395904}
+#content[data-hbo] .btn-sm{min-height:34px;height:auto;padding:7px 12px;font-size:13px}
+#content[data-hbo] :is(.btn,.hbo-button):hover:not(:disabled){background:#f0fafc;border-color:#a8cdd8;color:var(--o)}
+#content[data-hbo] :is(.btn-primary,.btn.primary,.mx-root .mx-primary,.dc-root .dc-btn.primary,.pc-primary,.ci .ci-primary){background:var(--o);border-color:var(--o);color:white}
+#content[data-hbo] :is(.btn-primary,.btn.primary,.mx-root .mx-primary,.dc-root .dc-btn.primary,.pc-primary,.ci .ci-primary):hover:not(:disabled){color:white;background:#02576b;border-color:#02576b}
+#content[data-hbo] :is(.btn-danger,.env-tbl td:last-child .btn:last-child){background:white;color:#af452c;border-color:#f0d8d1}
+#content[data-hbo] :is(.btn-danger,.env-tbl td:last-child .btn:last-child):hover:not(:disabled){color:#a43824;background:#fff0e9;border-color:#ebbaae}
+#content[data-hbo] button:disabled,#content[data-hbo] .btn.is-off{opacity:.57;cursor:not-allowed}
+#content[data-hbo] .hbo-mark{display:inline-grid;place-items:center;color:var(--o);flex:none;pointer-events:none}
+#content[data-hbo] .hbo-head>.hbo-mark,#content[data-hbo] .hbo-subhead>.hbo-mark,#content[data-hbo] .tool-grid .hbo-mark,#content[data-hbo] .ar-head .hbo-mark{background:var(--os);height:42px;width:42px;border-radius:13px}
+#content[data-hbo] .hbo-tabs{display:flex;gap:9px;overflow-x:auto;align-items:center;padding:14px var(--opad) 0;max-width:1540px;margin:auto;border-bottom:1px solid var(--ol);background:white;scrollbar-width:thin}
+#content[data-hbo] .hbo-tabs .hbo-button{height:44px;border:none;border-bottom:3px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--om);font-size:15px;padding:6px 14px 11px}
+#content[data-hbo] .hbo-tabs .hbo-button[aria-current]{border-bottom-color:var(--o);color:var(--o);font-weight:700}
+#content[data-hbo] .hbo-band{display:grid;grid-template-columns:repeat(3,1fr);padding:17px 0;margin-bottom:18px}
+#content[data-hbo] .hbo-band>div{display:flex;align-items:center;gap:11px;padding:0 21px;color:var(--om)}
+#content[data-hbo] .hbo-band>div+div{border-left:1px solid var(--ol)}
+#content[data-hbo] .hbo-band strong{font-size:20px;color:var(--oi);margin-left:auto}
+#content[data-hbo] .segmented{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--ol);border-radius:11px;background:var(--ot);width:fit-content;max-width:100%;flex-wrap:wrap}
+#content[data-hbo] .segmented button{padding:6px 14px;min-height:33px;color:var(--om);background:transparent;border:0}
+#content[data-hbo] .segmented button.on,#content[data-hbo] .chip.on{color:var(--o);background:white;font-weight:650;box-shadow:0 1px 5px #183d5720}
+#content[data-hbo] :is(.empty-simple,.empty-box,.dc-empty,.mx-empty){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:176px;color:var(--om);font-size:14px;text-align:center;padding:22px;overflow-wrap:anywhere}
+#content[data-hbo] .empty-simple.mid{min-height:210px}
+#content[data-hbo] :is(.es-icon,.empty-box .ico){display:flex;align-items:center;justify-content:center;color:var(--o);font-size:25px;width:54px;height:54px;background:var(--os);border-radius:17px}
+
+/* Settings index and local model connection */
+#content[data-hbo] .hbo-config{display:grid;grid-template-columns:204px minmax(0,1fr);gap:16px 22px;align-items:start}
+#content[data-hbo] .hbo-config>.page-head{grid-column:1/-1;margin-bottom:3px}
+#content[data-hbo] .hbo-config>.card{grid-column:2;margin-top:0!important;scroll-margin-block-start:14px}
+#content[data-hbo] .hbo-guide{position:sticky;top:14px;padding:12px 10px;display:flex;flex-direction:column;gap:3px;overflow:auto;scrollbar-width:thin;max-height:calc(100vh - 148px);z-index:8}
+#content[data-hbo] .hbo-guide>strong{font-size:13px;color:var(--om);padding:3px 11px 8px}
+#content[data-hbo] .hbo-guide button{justify-content:flex-start;padding:8px 10px;box-shadow:none;border:0;gap:10px;font-weight:500}
+#content[data-hbo] .hbo-guide button[aria-current]{color:var(--o);background:var(--os);font-weight:650}
+#content[data-hbo] .hbo-config>.card:focus,#content[data-hbo] :is(.hbo-result,.hbo-subhead):focus{outline:2px solid #a6d7e0;outline-offset:1px}
+#content[data-hbo] .doctor-list>div{padding:10px 0!important;border-bottom:1px solid var(--ol);overflow-wrap:anywhere}
+#content[data-hbo] .doctor-list>div:last-child{border-bottom:0}
+#content[data-hbo] .xs-settings{background:var(--ot);border-radius:13px;border:1px solid var(--ol);padding:15px}
+#content[data-hbo] .xs-fields{grid-template-columns:repeat(auto-fit,minmax(174px,1fr))}
+#content[data-hbo] .xs-panel{min-width:0}
+#content[data-hbo] .xs-panel>select{max-width:100%}
+#content[data-hbo] .xs-actions{flex-wrap:wrap}
+#content[data-hbo=connect]{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(256px,1fr);gap:18px;align-items:start;align-content:start;padding:26px var(--opad)}
+#content[data-hbo=connect] .hbo-head{grid-column:1/-1;margin-bottom:5px}
+#content[data-hbo=connect] .hbo-model{margin:0!important;padding:26px;border-top:3px solid var(--o)}
+#content[data-hbo=connect] .hbo-model>.kv{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#content[data-hbo=connect] .hbo-model .k{margin-top:9px}
+#content[data-hbo=connect] .hbo-model>.sub{margin-top:20px!important;padding-top:16px;border-top:1px solid var(--ol)}
+#content[data-hbo] .hbo-help{padding:24px;background:linear-gradient(145deg,#edf9fb,#fff 85%)}
+#content[data-hbo] .hbo-step{display:flex;align-items:flex-start;gap:13px;padding:19px 0 16px}
+#content[data-hbo] .hbo-step+.hbo-step{border-top:1px solid var(--ol)}
+#content[data-hbo] .hbo-step>b{font-size:13px;color:var(--o);background:var(--os);border-radius:8px;padding:4px 7px}
+#content[data-hbo] .hbo-step strong{font-size:15px}
+#content[data-hbo] .hbo-step:last-child{padding-bottom:0}
+
+/* Native controls remain native, including keyboard/touch interaction. */
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) :is(.input,.select,.textarea,.dc-field,.mx-control,.xr-input,.ci-compose textarea){
+  min-height:38px;max-width:100%;min-width:0;padding:8px 11px;font-size:14px;line-height:1.45;border:1px solid #cfdee6;border-radius:9px;background:#fff;color:var(--oi);box-shadow:inset 0 1px 2px #123d5103;
+}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) :is(input,select,textarea,button):focus-visible{
+  outline:2px solid #25859d;outline-offset:2px;box-shadow:0 0 0 4px #1c8ca314
+}
+#content[data-hbo] input[type=checkbox],body:has(#content[data-hbo]) #modal input[type=checkbox]{accent-color:var(--o);width:17px;height:17px;cursor:pointer;vertical-align:middle;flex:none}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) .kv{display:grid;grid-template-columns:146px minmax(0,1fr);gap:14px 20px;align-items:center;margin:17px 0 20px}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) :is(.kv>.k,.field>label){font-size:14px;line-height:1.55;font-weight:550;color:#354e61}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) :is(.kv>div,.field,.form-row){min-width:0;overflow-wrap:anywhere}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) .field{margin-bottom:14px}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) .field>label{display:block;margin-bottom:6px}
+:is(#content[data-hbo],body:has(#content[data-hbo]) #modal) .form-row>.field{flex:1 1 154px}
+#content[data-hbo] :is(.kv,.ar-onwrap) input[type=checkbox]{appearance:none;width:37px;height:22px;padding:3px;border-radius:20px;border:none;background:#aebfc9;display:inline-flex;align-items:center;margin:0 6px 0 0}
+#content[data-hbo] :is(.kv,.ar-onwrap) input[type=checkbox]:checked{background:var(--o)}
+#content[data-hbo] :is(.kv,.ar-onwrap) input[type=checkbox]::after{content:"";width:16px;height:16px;display:block;border-radius:100%;background:white;box-shadow:0 1px 2px #0002}
+#content[data-hbo] :is(.kv,.ar-onwrap) input:checked::after{margin-left:auto}
+body:has(#content[data-hbo]) #modal .modal{display:flex;flex-direction:column;max-height:calc(100vh - 105px);overflow:hidden;border-radius:19px;border:1px solid #ffffff9c;box-shadow:0 26px 80px #081e3440;width:min(580px,92vw);background:white}
+body:has(#content[data-hbo]) #modal:has(.mx-detail,.dc-modal,.ar-card,.mx-range) .modal{width:min(840px,93vw)}
+body:has(#content[data-hbo]) #modal .modal-head{flex:none;padding:20px 24px;font-size:19px;color:var(--oi);background:linear-gradient(110deg,#edf9fb,#fff);border-bottom:1px solid var(--ol)}
+body:has(#content[data-hbo]) #modal .modal-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px 24px;line-height:1.7;overflow-wrap:anywhere}
+body:has(#content[data-hbo]) #modal .modal-foot{flex:none;display:flex;flex-wrap:wrap;padding:15px 24px;gap:10px;border-top:1px solid var(--ol);background:var(--ot)}
+body:has(#content[data-hbo]) #modal .modal-foot:empty{display:none}
+body:has(#content[data-hbo]) #modal :is(.btn,.mx-button,.dc-btn:not(.text)){min-height:36px;border-radius:9px;font-size:14px}
+body:has(#content[data-hbo]) #modal :is(.btn-primary,.dc-btn.primary,.mx-primary){background:var(--o);border-color:var(--o);color:white}
+body:has(#content[data-hbo]) #modal :is(.mx-detail,.mx-range,.dc-modal){--jade:var(--o);--weak:var(--os);--sub:var(--om);--fg:var(--oi)}
+body:has(#content[data-hbo]) #modal .mx-values{background:var(--ot);border-radius:13px;gap:12px;padding:16px}
+
+/* Comment reader, direct messages and rule editor. */
+#content[data-hbo=comments]{overflow:hidden;background:#fff}
+#content[data-hbo] .ci{--ink:var(--oi);--soft:var(--om);--green:var(--o);--wash:var(--ot);--line:var(--ol);--pale:var(--os);grid-template-columns:clamp(182px,18cqw,235px) minmax(0,1fr)}
+#content[data-hbo] .ci-rail{background:var(--ot);padding:22px 10px 12px}
+#content[data-hbo] .ci :is(.ci-search,.ci-account,.ci-option){border-radius:11px}
+#content[data-hbo] .ci :is(.ci-search,.ci-compose textarea){border-color:#d1e0e7;background:white}
+#content[data-hbo] .ci .ci-search:focus-within{outline-color:#25859d}
+#content[data-hbo] .ci :is(.ci-account,.ci-option,.ci-row):hover{background:#eef6fa}
+#content[data-hbo] .ci :is(.ci-account.selected,.ci-row.selected){background:var(--os);color:var(--o)}
+#content[data-hbo] .ci .ci-row.selected{box-shadow:inset 3px 0 var(--o)}
+#content[data-hbo] .ci .ci-tabs button.chosen{color:var(--o);border-color:var(--o)}
+#content[data-hbo] .ci-head{padding:21px 24px 10px}
+#content[data-hbo] .ci-tools button{border-radius:9px;min-height:36px;font-size:14px}
+#content[data-hbo] .ci .ci-row{padding:16px 18px;border-bottom-color:var(--ol)}
+#content[data-hbo] .ci .ci-badge{color:var(--o)}
+#content[data-hbo] .ci .ci-reader{background:linear-gradient(165deg,#f3fafc,#fff 36%);padding:23px}
+#content[data-hbo] .ci .ci-quote{border-left:3px solid var(--o);background:var(--os);color:var(--oi);padding:14px 17px;border-radius:0 11px 11px 0}
+#content[data-hbo] .ci .ci-compose textarea{font-size:15px;padding:14px;line-height:1.7}
+#content[data-hbo] .ci .ci-content{font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+#content[data-hbo] .ci .ci-actions{gap:9px}
+#content[data-hbo] .ci .ci-work{padding:12px;border:1px solid var(--ol);border-radius:11px;background:white}
+#content[data-hbo] .ci .ci-status{color:var(--om)}
+#content[data-hbo=dm],#content[data-hbo=monitor],#content[data-hbo=tools]{padding:24px var(--opad) 36px}
+#content[data-hbo=dm]{display:flex;flex-direction:column}
+#content[data-hbo] .cmt-wrap{min-height:380px;height:auto;flex:1;gap:16px;background:none}
+#content[data-hbo] .cmt-left{flex:0 0 clamp(184px,20cqw,229px);border:1px solid var(--ol);background:white;border-radius:15px;padding:14px 10px}
+#content[data-hbo] .cmt-search{margin-bottom:13px}
+#content[data-hbo] .cmt-acc{padding:12px 9px;min-height:58px;display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;gap:1px 10px;border-radius:11px;font-size:14px}
+#content[data-hbo] .cmt-acc[hidden]{display:none!important}
+#content[data-hbo] .cmt-acc .acc-avatar{grid-row:1/3;width:32px;height:32px;background:#eaf2fa;color:var(--o);border-radius:10px}
+#content[data-hbo] .cmt-acc .tag{justify-self:start;background:none;color:var(--om);padding:0;font-size:12px}
+#content[data-hbo] .cmt-acc.on{background:var(--os);color:var(--o)}
+#content[data-hbo] .cmt-acc:focus-visible{outline:2px solid var(--o)}
+#content[data-hbo] .cmt-right{overflow:auto;padding:0 4px 0 0;scrollbar-width:thin}
+#content[data-hbo] .cmt-right>*{flex:none}
+#content[data-hbo] .cmt-head{flex-wrap:wrap;border:none;margin:0}
+#content[data-hbo] .cmt-right :is(.empty-simple,.tbl-wrap){background:white;border-radius:15px;border:1px solid var(--ol);max-height:47vh;overflow:auto}
+#content[data-hbo] .cmt-right table{table-layout:fixed;width:100%;min-width:460px}
+#content[data-hbo] .cmt-right td{white-space:normal;overflow-wrap:anywhere}
+#content[data-hbo] .cmt-right th:nth-child(1){width:20%}
+#content[data-hbo] .cmt-right th:nth-child(3){width:23%}
+#content[data-hbo] .cmt-right th:nth-child(4){width:88px}
+#content[data-hbo] .ar-card{display:flex;flex-direction:column;gap:13px;container:rules / inline-size}
+#content[data-hbo] .ar-head{display:flex;flex-wrap:wrap;gap:9px;margin:0}
+#content[data-hbo] .ar-head>div:first-child{flex:1 1 292px;display:grid;grid-template-columns:44px 1fr;gap:3px 12px;align-items:center;font-size:17px}
+#content[data-hbo] .ar-head .hbo-mark{grid-row:1/3}
+#content[data-hbo] .ar-head .small{color:var(--om)}
+#content[data-hbo] .ar-onwrap{font-size:14px;gap:2px}
+#content[data-hbo] .ar-rows{background:var(--ot);border:1px solid var(--ol);border-radius:12px;padding:15px}
+#content[data-hbo] .ar-rows>.small{padding:12px 0;text-align:center;color:var(--om);font-size:14px}
+#content[data-hbo] .ar-row{grid-template-columns:minmax(98px,1fr) minmax(160px,2fr) 106px 76px 48px;gap:10px}
+#content[data-hbo] .ar-probe-row{margin-top:0;align-items:center}
+#content[data-hbo] .ar-probe-row .btn:last-child{background:var(--os);color:var(--o);border-color:var(--os)}
+#content[data-hbo] .ar-probe:empty{display:none}
+@container rules (max-width:645px){
+  #content[data-hbo] .ar-row{grid-template-columns:minmax(92px,1fr) 106px 78px 45px}
+  #content[data-hbo] .ar-row .ar-reply{grid-row:2;grid-column:1/-1}
+  #content[data-hbo] .ar-row+.ar-row{border-top:1px solid var(--ol);padding-top:12px}
+  #content[data-hbo] .ar-head>div:first-child{flex-basis:100%}
+}
+
+/* Inbox, utilities, archives, file library and creation forms */
+#content[data-hbo] #pageNotify{max-width:1300px}
+#content[data-hbo] .noti-list{overflow:hidden;gap:0}
+#content[data-hbo] .noti-row{border:0;border-bottom:1px solid var(--ol);border-radius:0;padding:18px 22px;gap:16px;align-items:center}
+#content[data-hbo] .noti-row:last-child{border:none}
+#content[data-hbo] .noti-row:hover{background:#f8fbfd}
+#content[data-hbo] .noti-row>.tag{min-width:55px;justify-content:center;font-size:13px;border-radius:7px;padding:5px 9px}
+#content[data-hbo] .noti-row>.tag-gray{background:var(--os);color:var(--o)}
+#content[data-hbo] .noti-title{font-size:16px;color:var(--oi);margin-bottom:4px}
+#content[data-hbo] .noti-main{overflow-wrap:anywhere}
+#content[data-hbo] .noti-main>.small:not(.noti-meta){font-size:14px;color:#395368}
+#content[data-hbo] .noti-acts{align-items:center;flex-wrap:wrap}
+#content[data-hbo] .noti-acts .btn-danger{color:var(--om);border-color:transparent;background:none}
+#content[data-hbo=tools]>.page{max-width:none;padding:0}
+#content[data-hbo] .hbo-commands,#content[data-hbo] .hbo-subhead{display:flex;gap:10px;align-items:center;margin:20px 0 13px;scroll-margin-top:15px}
+#content[data-hbo] .hbo-commands h3{margin-right:auto}
+#content[data-hbo] .hbo-subhead{border-top:1px solid var(--ol);padding-top:22px;margin-top:26px}
+#content[data-hbo] .tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:15px}
+#content[data-hbo] .tool-grid>.card{display:flex;flex-direction:column;gap:9px;padding:20px!important;margin:0}
+#content[data-hbo] .tool-grid>.card>div:first-child{display:flex;align-items:center;gap:13px;font-size:17px}
+#content[data-hbo] .tool-grid>.card>.small{font-size:14px}
+#content[data-hbo] .tool-grid>.card>div:last-child{margin-top:auto!important;padding-top:8px}
+#content[data-hbo] .tool-grid>.card .btn{color:var(--o);background:var(--ot);border-color:#d2e7ee}
+#content[data-hbo] .tool-grid>.card:first-child .btn{background:var(--o);border-color:var(--o);color:white}
+#content[data-hbo] .hbo-result{scroll-margin-top:20px;overflow-wrap:anywhere}
+#content[data-hbo] .hbo-result>.small:empty:before{content:'运行工具后，结果将显示在这里。';color:var(--om)}
+#content[data-hbo=tools]>.card:has(>.field){border-left:4px solid #7abaca}
+#content[data-hbo=tools]>.card .tpl-row{flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--ol)}
+#content[data-hbo=tools]>.card .tpl-name{overflow-wrap:anywhere}
+#content[data-hbo] .tbl-wrap{padding:0;max-width:100%;overflow:auto}
+#content[data-hbo] .tbl{font-size:14px;line-height:1.5}
+#content[data-hbo] .tbl th{font-size:13px;font-weight:550;color:var(--om);background:var(--ot);padding:14px 15px;white-space:nowrap}
+#content[data-hbo] .tbl td{padding:16px 15px;border-color:var(--ol)}
+#content[data-hbo] .tbl tbody tr:hover{background:#f5fbfc}
+#content[data-hbo] .env-name{font-size:16px;font-weight:600}
+#content[data-hbo] .env-tbl td:nth-child(4){color:var(--o);font-weight:600;white-space:nowrap}
+#content[data-hbo] .env-tbl td[colspan]{text-align:center;padding:75px 10px;color:var(--om)}
+#content[data-hbo] .env-tbl td:nth-child(3),#content[data-hbo] .env-tbl td:nth-child(6){white-space:nowrap}
+#content[data-hbo] .env-count{color:var(--o);background:var(--os);font-weight:600;border-radius:7px;padding:5px 9px}
+#content[data-hbo] .drop-zone{border-style:solid}
+#content[data-hbo] .drop-zone>.drop-hint{position:static;display:block;padding:18px;margin-bottom:18px;text-align:center;font-size:14px;color:var(--o);background:var(--ot);border-radius:12px;border:1px dashed #95c2cf}
+#content[data-hbo] .drop-zone .filters{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#content[data-hbo] .drop-zone .tag-filter{margin:12px 0}
+#content[data-hbo] .drop-zone tbody img{border-radius:10px;object-fit:cover}
+#content[data-hbo] .mix-params{display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));background:var(--ot);padding:17px;border-radius:12px}
+#content[data-hbo] .mix-params label{display:flex;align-items:center;gap:9px;font-size:14px}
+#content[data-hbo] .idea-row{display:flex;gap:12px;padding:15px 0;align-items:center;border-color:var(--ol)}
+#content[data-hbo] .idea-no{color:var(--o);background:var(--os);width:29px;height:29px;line-height:29px;text-align:center;border-radius:9px}
+#content[data-hbo] .idea-text{font-size:15px;overflow-wrap:anywhere}
+#content[data-hbo] .editor-grid{gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#content[data-hbo] .editor-preview{background:#fff;border-color:var(--ol);border-radius:12px}
+#content[data-hbo] .editor-grid textarea{font-size:15px;line-height:1.75;padding:17px}
+#content[data-hbo=inspire] .page>.card:first-of-type{border-top:3px solid var(--o)}
+#content[data-hbo=inspire] .page>.card:has(.segmented){padding:26px;border-top:3px solid var(--o)}
+
+/* Workspace data: source, period, current metric, reading order and rankings */
+#content[data-hbo] :is(.mx-root,.dc-root,.dc-wrap,.dc-root.rd){
+  --fg:var(--oi);--sub:var(--om);--stroke:var(--ol);--jade:var(--o);--weak:var(--os);
+  --ink:var(--oi);--green:var(--o);--line:var(--ol);--muted:var(--om);color:var(--oi)
+}
+#content[data-hbo] .mx-root{gap:18px}
+#content[data-hbo] .mx-head{min-height:43px}
+#content[data-hbo] :is(.mx-tools,.ri>.dc-line:nth-child(2),.pc-toolbar,.rd-status){display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--ol);background:white;border-radius:14px}
+#content[data-hbo] :is(.mx-button,.mx-control,.dc-btn:not(.dc-title,.text,.chip),.dc-field){min-height:36px;font-size:14px}
+#content[data-hbo] .mx-seg{background:var(--ot);border:1px solid var(--ol);border-radius:10px}
+#content[data-hbo] :is(.mx-seg .on,.pc-site[aria-pressed=true],.pc-active,.dc-root .dc-btn.dc-tab.selected,.dc-root .chip.chosen,.rd-sites [aria-pressed=true]){color:var(--o);background:var(--os);font-weight:650}
+#content[data-hbo] :is(.mx-link,.pc-primary.text,.pc-copy,.dc-root .dc-btn.text,.pc-switch .pc-active,.rd-views [aria-pressed=true],.pc-access button.pc-site[aria-pressed=true]){color:var(--o)}
+#content[data-hbo] .mx-totals{gap:9px;margin:16px 0 3px;grid-template-columns:repeat(6,minmax(0,1fr))}
+#content[data-hbo] .mx-totals .mx-measure{border-radius:13px;border:1px solid transparent;color:#385569;background:var(--ot);gap:6px;padding:14px}
+#content[data-hbo] .mx-totals .mx-measure strong{font-size:clamp(22px,2.2cqw,32px);font-weight:680;overflow-wrap:anywhere;max-width:100%}
+#content[data-hbo] .mx-measure .ds-icon{color:var(--o)}
+#content[data-hbo] .mx-totals .mx-measure:hover:not(:disabled){background:var(--os);border-color:#9fcdd9}
+#content[data-hbo] .mx-totals .mx-measure.on:not(:disabled){background:linear-gradient(125deg,#086f85,#00516c);color:white}
+#content[data-hbo] .mx-measure.on :is(.mx-muted,.ds-icon){color:#c0edf3}
+#content[data-hbo] .mx-totals .mx-measure:disabled{opacity:1;color:var(--om)}
+#content[data-hbo] .mx-duo{grid-template-columns:minmax(0,1.42fr) minmax(280px,1fr)}
+#content[data-hbo] .mx-duo .mx-panel:nth-child(2){background:linear-gradient(155deg,#eaf8fa,#fff);border-color:#d4ebef}
+#content[data-hbo] :is(.mx-ranks .mx-owner,.mx-work){min-height:73px;padding:12px 5px;border-color:var(--ol)}
+#content[data-hbo] :is(.mx-ranks .mx-owner,.mx-work):hover{background:#edf8fa}
+#content[data-hbo] .mx-work .mx-order{height:25px;line-height:25px;width:24px;border-radius:7px;background:var(--ot)}
+#content[data-hbo] .mx-work:first-child .mx-order{color:white;background:var(--o)}
+#content[data-hbo] :is(.mx-track,.pc-track,.rd-track){background:#e4f0f5;border-radius:5px;height:6px}
+#content[data-hbo] :is(.mx-track,.pc-track,.rd-track) i{background:#5fa8b7}
+#content[data-hbo] .mx-work:first-child .mx-track i{background:var(--o)}
+#content[data-hbo] .mx-panel :is(.mx-muted,.mx-sub),#content[data-hbo] .dc-root small{font-size:13px;color:var(--om)}
+#content[data-hbo] :is(.mx-table,.dc-table) th{background:#f3f8fb;color:var(--om);height:46px;font-size:13px}
+#content[data-hbo] :is(.mx-table,.dc-table) td{font-size:14px;height:62px;border-color:var(--ol)}
+#content[data-hbo] :is(.mx-table,.dc-table) .mx-selected{background:#effafa;color:var(--o)}
+#content[data-hbo] :is(.mx-table,.dc-table) tbody tr:hover td{background:#eef7fb}
+#content[data-hbo] .mx-notice{padding:16px 19px;background:#eaf7fa;color:var(--oi);border:1px solid #cce9ef;border-radius:13px}
+#content[data-hbo] .dc-root .pc-row,#content[data-hbo] .dc-root .rd-row{border-bottom-color:var(--ol);gap:14px}
+#content[data-hbo] .dc-root :is(.pc-row,.rd-row):not(.rd-head):hover{background:#f1f9fc}
+#content[data-hbo] .dc-root.rd .rd-views{gap:19px;overflow:auto;scrollbar-width:thin}
+#content[data-hbo] .dc-root.rd .rd-views .rd-choice{flex:none;font-size:15px}
+#content[data-hbo] :is(.dc-root .pc-search,.dc-root .pc-options,.dc-root .rd-sites){background:var(--ot);border-color:var(--ol)}
+#content[data-hbo] .dc-root .pc-site[aria-pressed=true]{background:var(--os)}
+#content[data-hbo] .dc-root .rd-action{flex-wrap:wrap}
+#content[data-hbo] .dc-root .rd-choice[aria-pressed=true]{color:var(--o)}
+
+@container hbo (max-width:1020px){
+  #content[data-hbo] .hbo-config{display:flex;flex-direction:column;align-items:stretch}
+  #content[data-hbo] .hbo-guide{top:0;flex-direction:row;gap:3px;padding:8px;max-height:unset;box-shadow:0 3px 14px #22445e09}
+  #content[data-hbo] .hbo-guide strong{display:none}
+  #content[data-hbo] .hbo-guide button{flex:none}
+  #content[data-hbo] .hbo-config>.card{scroll-margin-top:76px}
+  #content[data-hbo] .mx-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #content[data-hbo] .mx-totals .mx-measure{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+  #content[data-hbo] .mx-totals .mx-measure strong{grid-column:2;grid-row:1/3;font-size:21px}
+  #content[data-hbo] .mx-totals .mx-measure .mx-flex{gap:6px}
+  #content[data-hbo] .mx-duo{grid-template-columns:minmax(0,1fr)}
+  #content[data-hbo] .ci{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  #content[data-hbo] .ci-rail{padding:10px 14px;flex-direction:row;align-items:center;gap:8px;border-bottom:1px solid var(--ol);border-right:none}
+  #content[data-hbo] .ci-rail .ci-accounts{display:flex;gap:6px;min-width:0;overflow-x:auto;padding:0}
+  #content[data-hbo] .ci-rail .ci-account{flex:none;width:auto;max-width:188px;min-height:42px;font-size:13px;padding:5px 10px}
+  #content[data-hbo] .ci-rail .ci-search{display:flex;max-width:145px}
+  #content[data-hbo] .ci-rail .ci-account.ci-all{max-width:135px}
+  #content[data-hbo] .ci-head{padding:13px 17px 5px}
+  #content[data-hbo] .ci-tools{gap:7px}
+  #content[data-hbo] .ci-tools button{min-height:33px;font-size:13px}
+  #content[data-hbo] .ci .ci-reader{padding:17px 20px}
+  #content[data-hbo] .editor-grid{grid-template-columns:minmax(0,1fr)}
+}
+@container hbo (max-width:842px){
+  #content[data-hbo] :is(.page,#pageNotify,.mx-root,.dc-root){padding-inline:18px}
+  #content[data-hbo] .hbo-band>div{gap:7px;padding:0 13px}
+  #content[data-hbo] .hbo-band strong{font-size:17px}
+  #content[data-hbo] .hbo-band span{font-size:13px}
+  #content[data-hbo] .card:not(.tbl-wrap){padding:17px}
+  #content[data-hbo] .ar-head>div:first-child{flex-basis:100%}
+  #content[data-hbo] .cmt-wrap{gap:10px}
+  #content[data-hbo] .cmt-left{flex-basis:166px}
+  #content[data-hbo] .hbo-tabs{gap:2px}
+  #content[data-hbo] .hbo-tabs .hbo-button{padding-inline:11px;font-size:14px}
+  #content[data-hbo] .noti-row{gap:12px;padding:17px}
+}

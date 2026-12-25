@@ -1,0 +1,29 @@
+body[data-space="panel"] .panel-split .acc-rail:not(.r3-hide){
+ width:clamp(244px,16.8vw,286px);flex-basis:clamp(244px,16.8vw,286px);
+}
+body[data-space="panel"] .panel-split .space-retry{background:#fff4e1;color:#944818;font-size:12px;white-space:nowrap;padding:5px 8px;border:1px solid #eac990;border-radius:6px;cursor:pointer}
+body[data-space="panel"] .desk-top .desk-brand {font-size:18px}
+body[data-space="panel"] .panel-split .live-head .space-relogin{box-shadow:none;color:#495974;background:white;border:1px solid #dce3ef;font-size:12px}
+body[data-space="panel"] #winTabs .acc-tab[data-acc] {max-width: 184px; width:fit-content; min-width:110px; flex:0 0 auto; gap:8px;padding-inline:10px;}
+body[data-space="panel"] #winTabs .acc-tab .at-nm{max-width:108px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body[data-space="panel"] .acc-rail .fm-rail-head {padding-inline:14px;min-height:48px}
+body[data-space="panel"] .acc-rail .fm-filter{margin-inline:12px}
+body[data-space="panel"] .acc-rail .fl-title{margin:3px 0;}
+body[data-space="panel"] .acc-rail .fl-toggle{color:#536179;font-weight:600}
+body[data-space="panel"] .acc-rail .rail-row.on{background:#e6f5f5}
+body[data-space="panel"] .acc-rail .rail-row.on .rr-name-t{color:var(--hb-accent,#067a80);font-weight:600}
+body[data-space="panel"] .acc-rail .rail-row:not(.on):hover {background:#f4f6fa}
+body[data-space="panel"] .acc-rail .rail-row .rr-plat{color:#67748a;font-size:12px}
+body[data-space="panel"] .acc-rail .rail-row .fm-status{font-size:11px;color:#267b61}
+body[data-space="panel"] .acc-rail .rail-row .fm-status.expired{color:#a3420a;font-weight:600}
+body[data-space="panel"] .acc-rail .rail-row .fm-status.expired::before{background:#d66115}
+#login-pop .login-host.bad{flex-direction:column;gap:14px;color:#833716}
+#login-pop .login-reload{margin-right:8px}
+body[data-space="panel"] .acc-rail .rr-badge{border-radius:8px}
+body[data-space="panel"] .url-bar .url-text{font-size:13px;color:#435573}
+body[data-space="panel"] .live-head .live-name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-space="panel"] .live-head .live-name .tag{flex:none}
+body[data-space="panel"] .panel-split .live-head {gap:7px}
+body[data-space="panel"] .acc-rail .rail-list {scrollbar-color:#cdd7e5 transparent;scrollbar-width:thin}
+body[data-space="panel"] .rail-row:focus-visible{outline:2px solid #05878a;outline-offset:-2px}
+body[data-space="panel"] .acc-rail .r3-check {height:44px;background:#fff}

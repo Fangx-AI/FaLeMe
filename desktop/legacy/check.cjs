@@ -1,0 +1,63 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=fs.mkdtempSync(path.join(__dirname,'fixtures-'));
+process.on('exit',()=>{if(path.dirname(root)===__dirname && path.basename(root).startsWith('fixtures-'))fs.rmSync(root,{recursive:true,force:true});});
+Object.assign(process.env,{LOCALAPPDATA:root,APPDATA:root,DOUYA_ALLOW_DIR_OVERRIDE:'1',DOUYA_DATA_DIR:root,DOUYA_TEST_NO_LISTEN:'1',DOUYA_NO_OPEN:'1'});
+const cp=require('node:child_process'),tar=cp.spawnSync;
+const deny=()=>{throw Error('offline only')};
+for(const k of ['spawn','exec','execFile','fork','execSync','execFileSync'])cp[k]=deny;
+cp.spawnSync=(exe,args,opts)=>{
+  assert.ok(opts.windowsHide && !opts.shell && /^tar(\.exe)?$/i.test(path.basename(exe)));
+  for(const [i,k] of args.entries())if(['-C','-f'].includes(k))assert.ok(args[i+1]===root || args[i+1].startsWith(root+path.sep));
+  return tar(exe,args,opts);
+};
+require('node:net').Socket.prototype.connect=require('node:net').Server.prototype.listen=global.fetch=deny;
+const dir=path.join(process.env.REVIEWAPP || path.resolve('app'),'main');
+const load=name=>require(path.join(dir,name));
+for(const [name,exports] of [['publisher',{publishOne:deny}],['chrome',{profileDirFor:()=>root,findChrome:()=>''}]]){
+  const filename=require.resolve(path.join(dir,name));
+  require.cache[filename]={id:filename,filename,loaded:true,exports};
+}
+const store=load('store'),{db}=store,{api,server}=load('server');
+assert.equal(server.listening,false);assert.equal(store.DATA_DIR,root);
+const issues=[];
+function check(condition,name){if(!condition)issues.push(name)}
+const marker='SYNTHETIC_BACKUP_PRIVATE_VALUE';
+const one={id:'slot-a',platform:'xhs',name:'本地',groups:['原分类'],loginState:'ok',headers:marker};
+const others={id:'slot-b',platform:'douyin',name:'导入',groups:['新分类'],loginState:'ok',cookies:marker};
+db.accounts=[structuredClone(one)];db.settings.ai={apiKey:marker};db.settings.groups=['原分类'];
+db.drafts=[{id:'p',title:'示例',kind:'video',media:[],access_token:marker}];
+db.tasks=[{id:'dest',draftId:'p',accountIds:['slot-a'],status:'pending',seal:marker}];
+db.agentPlans=[{authorization:marker}];store.save(true);
+for(const d of ['uploads','profiles','exports']){const dest=path.join(root,d);fs.mkdirSync(dest,{recursive:true});fs.writeFileSync(path.join(dest,'test.txt'),d==='uploads'?'MEDIA_OK':marker);}
+const exp=api['export.data']();
+check(!fs.readFileSync(exp.path,'utf8').includes(marker),'JSON kept a secret');
+const zip=api['pack.create']({includeProfiles:true});
+const info=api['pack.inspect']({path:zip.path});
+check(!info.hasProfiles&&!info.top.includes('exports'),'archive included profiles or exports');
+const content=cp.spawnSync('C:\\Windows\\System32\\tar.exe',['-xOf',zip.path,'douya-data.json'],{windowsHide:true,encoding:'utf8'});
+assert.equal(content.status,0);assert.ok(content.stdout.includes('示例'));
+check(!content.stdout.includes(marker),'ZIP database kept a secret');
+db.settings.ai={apiKey:'LOCAL'};db.settings.groups.push('新增');
+db.accounts[0].groups=['新增'];db.accounts[0].name='归档后改名';
+db.tasks=[];store.save(true);
+fs.unlinkSync(path.join(root,'uploads','test.txt'));
+api['pack.restore']({path:zip.path});store.reload();
+check(fs.readFileSync(path.join(root,'uploads','test.txt'),'utf8')==='MEDIA_OK','media missing');
+check(db.tasks[0].status==='cancelled','ZIP queued a pending post');
+check(db.accounts[0].name==='归档后改名'&&db.accounts[0].groups.includes('新增')&&db.accounts[0].loginState==='ok','ZIP replaced local account or groups');
+check(db.settings.ai.apiKey==='LOCAL' && db.settings.groups.includes('新增'),'ZIP replaced local settings');
+const input=path.join(root,'legacy.json');
+fs.writeFileSync(input,JSON.stringify({settings:{ai:{apiKey:marker},groups:['旧分类'],autoClick:true},accounts:[one,others],tasks:[{id:'new',status:'running',draftId:'p',accountIds:['slot-a'],token:marker}]}));
+const before=JSON.stringify(db);
+api['backup.import']({path:input,dryRun:true});assert.equal(JSON.stringify(db),before);
+api['backup.import']({path:input,includeAiKey:true});store.reload();
+check(db.accounts.length===2 && db.accounts[1].loginState==='expired' && !db.accounts[1].cookies && db.accounts[1].groups.includes('新分类'),'JSON reused authentication or lost imported group');
+check(db.settings.groups.includes('旧分类')&&db.settings.groups.includes('新增')&&db.settings.ai.apiKey==='LOCAL'&&!db.settings.autoClick,'JSON replaced local settings');
+check(db.accounts[0].name==='归档后改名'&&db.accounts[0].groups.includes('新增'),'JSON replaced local account');
+check(db.tasks[1].status==='interrupted'&&!db.tasks[1].token,'JSON imported active task');
+const saved={...db,tasks:[{id:'previous',status:'pending',draftId:'p',accountIds:['slot-a']}]};
+fs.writeFileSync(store.BAK_FILE,JSON.stringify(saved));fs.writeFileSync(store.DB_FILE,'broken');store.reload();
+check(db.tasks[0].status==='cancelled','emergency recovery reactivated queue');
+check(JSON.parse(fs.readFileSync(store.DB_FILE,'utf8')).tasks[0].status==='cancelled','emergency restore on disk reactivated queue');
+assert.deepEqual(issues,[]);console.log('PASS portable JSON, ZIP, media, local identity, settings, grouping, scheduling and fallback');

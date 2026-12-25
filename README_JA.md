@@ -10,7 +10,7 @@
 
 [対象の 6 サービスと対応状況](docs/platforms.md)
 
-[**ZIP を入手**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**16 秒の動画**](demo/video/walkthrough.mp4) · [**使い方**](demo/README.md) · [**ご意見**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+[**Windows 版ソース**](desktop/README.md) · [**ZIP を入手**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**16 秒の動画**](demo/video/walkthrough.mp4) · [**使い方**](demo/README.md) · [**ご意見**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 
 [简体中文](README.md)　/　[English](README_EN.md)　/　日本語
 
@@ -29,7 +29,7 @@
 | 下書き | 本文と画像をまとめて取り込み、後から編集を再開する | [編集画面](assets/editor.png) |
 | ファイルチェック | 空のファイルや画像と動画の混在を検出する | [CLI](docs/check.md) |
 
-**Windows 版は非公開テスト中です。** アカウント管理と下書きはアプリでの練習例です。6 サービスとも実際のログイン、アップロード、投稿結果は未検証です。[対応状況 →](docs/platforms.md)
+**[Windows 版 1.1.0 のソースコード](desktop/README.md)** には、アカウント管理、画像付き記事の一括投稿、下書き、投稿履歴が含まれます。動画は以前のプレビュー版です。6 サービスとも実際のログイン、アップロード、投稿結果は未検証です。[対応状況 →](docs/platforms.md)
 
 ## 使い方
 
@@ -41,7 +41,7 @@
 
 [16 秒の操作動画](demo/video/walkthrough.mp4) · [画像付きガイド](docs/start.md) · [サンプル原稿](demo/guide)
 
-画像付き原稿の取り込みから練習用アカウントの選択までを収録しました。ZIP に含まれるのはデモと確認ツールです。Windows 版アプリはまだ配布していません。
+画像付き原稿の取り込みから練習用アカウントの選択までを収録しました。ZIP には[デスクトップ版のソースコード](desktop/app)、デモ、確認ツールが入っています。インストーラーは含まれていません。
 
 <details>
 <summary><b>③ 開発者向け · 動画フォルダーのチェック</b></summary>
@@ -58,6 +58,7 @@ node scripts/check.mjs demo/video
 
 ## 更新情報
 
+- **デスクトップ版 1.1.0**　小紅書で指定のトピックが見つからず、未送信と確認できた場合は一度だけ再確認します。送信結果が不明なときは一括投稿を一時停止します。[ソースとオフライン検証](desktop/README.md)
 - **オフラインデモ**　日本語、中国語、英語の切り替え、動画のプレビュー、リストの書き出しに対応。[変更履歴](CHANGELOG.md)
 - **Windows 1.1.0-preview.3**　画像の取り込み、練習用アカウントの選択、下書きの再編集を確認。[操作手順](docs/start.md)
 

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 520" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e3f6f2"/><stop offset=".63" stop-color="#f8fcf7"/><stop offset="1" stop-color="white"/></linearGradient>
+  <linearGradient id="far" x2="0" y2="1"><stop stop-color="#bbdfd8"/><stop offset="1" stop-color="#f0faf6"/></linearGradient>
+  <linearGradient id="mid" x2="0" y2="1"><stop stop-color="#9fd6ca"/><stop offset=".92" stop-color="#e2f6ec"/></linearGradient>
+  <linearGradient id="near" x2="0" y2="1"><stop stop-color="#74c2b1"/><stop offset="1" stop-color="#cbf1df"/></linearGradient>
+  <linearGradient id="mist" x2="0" y2="1"><stop offset=".36" stop-color="white" stop-opacity="0"/><stop offset=".85" stop-color="white" stop-opacity=".97"/><stop offset="1" stop-color="white"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#fffef6"/><stop offset="1" stop-color="#fffef6" stop-opacity="0"/></radialGradient>
+  <path id="bird" d="M0 0q7-2 12 4 3-8 12-9-7 3-11 12Q7 1 0 0Z"/>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h1400v520H0z"/>
+ <ellipse cx="703" cy="224" rx="594" ry="289" fill="url(#light)"/>
+ <circle cx="1164" cy="145" r="43" fill="#fffdf1" opacity=".97"/>
+ <path fill="#fff" opacity=".56" d="M0 120Q135 134 313 104T542 85Q348 84 261 96T0 106ZM1400 56q-97 10-207 27t-242 27q134-18 181-31t268-40Z"/>
+ <path fill="url(#far)" opacity=".69" d="M0 170C45 169 112 229 161 212S250 157 308 180 390 226 449 228 557 273 677 250C832 214 854 208 918 219S1014 169 1092 182 1208 118 1298 169 1356 148 1400 138V440H0Z"/>
+ <path fill="url(#mid)" opacity=".62" d="M0 156C65 184 87 183 143 211S205 231 249 220 347 216 416 247 560 275 669 286Q961 313 1119 207C1206 151 1244 215 1320 188Q1381 161 1400 163V449H0Z"/>
+ <path fill="url(#near)" opacity=".52" d="M0 219Q47 199 112 233T234 253C287 245 322 267 412 300Q577 372 896 329C1006 320 1098 251 1232 246 1301 243 1336 213 1400 192V480H0Z"/>
+ <path fill="url(#near)" opacity=".48" d="M0 254C55 232 158 307 224 298S313 322 377 335Q696 393 1106 325C1207 304 1283 238 1400 262V520H0Z"/>
+ <path fill="#fff" opacity=".38" d="M0 315q78-31 224-24-156 4-224 35Zm1400-40q-121-10-249 34 138-32 249-19Z"/>
+ <path fill="url(#mist)" d="M0 0h1400v520H0z"/>
+ <g fill="#568e84" opacity=".73">
+  <use href="#bird" transform="translate(280 129) rotate(-6) scale(.8)"/>
+  <use href="#bird" transform="translate(306 116) rotate(18) scale(.55)"/>
+  <use href="#bird" transform="translate(252 113) rotate(-12) scale(.44)"/>
+  <use href="#bird" transform="translate(1068 152) rotate(7) scale(.54)"/>
+  <use href="#bird" transform="translate(1090 140) rotate(-8) scale(.7)"/>
+ </g>
+</svg>

@@ -1,0 +1,107 @@
+/* Account space only. Keep the host's rail width and collapsed state. */
+body[data-space="panel"] .acc-rail {
+  min-height: 0;
+}
+body[data-space="panel"] .acc-rail .rail-list {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+  padding: 0 5px 12px;
+  scroll-padding-block: 4px 12px;
+}
+body[data-space="panel"] .acc-rail .fl-section {
+  flex: none;
+  min-width: 0;
+}
+body[data-space="panel"] .acc-rail :is(.fl-title, .fl-toggle) { min-width: 0; }
+body[data-space="panel"] .acc-rail :is(.fl-count, .fl-edit, .fl-check, .r3-check) { flex: none; }
+body[data-space="panel"] .acc-rail .batch-bar { flex-wrap: wrap; }
+body[data-space="panel"] .acc-rail .fm-rail-head { padding-inline: 8px; flex-wrap: wrap; }
+
+/* Match the two text baselines. The trailing columns hold tools above status. */
+body[data-space="panel"] .acc-rail .rail-list .rail-row:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: 16px 36px minmax(0,1fr) 26px 26px;
+  grid-template-rows: 26px 18px;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 54px;
+  height: auto;
+  padding: 4px 5px 6px 2px !important;
+  gap: 0 4px !important;
+}
+body[data-space="panel"] .acc-rail .rail-row .rr-chk {
+  grid-area: 1 / 1 / 3;
+  position: static;
+  margin: 0;
+}
+body[data-space="panel"] .acc-rail .rail-row .rr-avatar {
+  grid-area: 1 / 2 / 3;
+  align-self: center;
+  justify-self: center;
+  background-color: #e5f2ef;
+  color: #286961;
+}
+body[data-space="panel"] .acc-rail .rr-avatar:is(:empty,.has-photo) {
+  background-image: radial-gradient(circle at 50% 36%, #81aaa2 5px, transparent 5.6px),
+                    radial-gradient(ellipse 11px 9px at 50% 86%, #81aaa2 96%, transparent);
+}
+body[data-space="panel"] .acc-rail .rail-row .rr-main { display: contents; }
+body[data-space="panel"] .acc-rail .rail-row .rr-name {
+  grid-area: 1 / 3 / 2 / -1;
+  padding: 0;
+  gap: 5px;
+  min-width: 0;
+}
+body[data-space="panel"] .acc-rail .rail-row:is(:hover,:focus-within) .rr-name {
+  grid-column-end: 4;
+  padding-right: 0;
+}
+body[data-space="panel"] .acc-rail .rail-row .rr-plat {
+  grid-area: 2 / 3;
+  min-width: 0;
+  padding: 0;
+  gap: 4px;
+}
+body[data-space="panel"] .acc-rail :is(.rr-name-t,.rr-plat-t,.rr-badge) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body[data-space="panel"] .acc-rail .rr-badge {
+  flex: none;
+  max-width: 48px;
+  box-sizing: border-box;
+  padding-inline: 5px;
+  font: 600 11px/16px "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #c53143;
+}
+body[data-space="panel"] .acc-rail .rail-row .fm-status {
+  grid-area: 2 / 4 / 3 / -1;
+  position: static;
+  justify-self: end;
+  visibility: visible;
+  white-space: nowrap;
+  gap: 4px;
+  font-size: 12px;
+}
+body[data-space="panel"] .acc-rail .rail-row :is(.fl-move,.rr-gear) {
+  position: static;
+  grid-row: 1;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-space="panel"] .acc-rail .rail-row .fl-move { grid-column: 4; }
+body[data-space="panel"] .acc-rail .rail-row .rr-gear { grid-column: 5; }
+body[data-space="panel"] .acc-rail .rail-row:is(:hover,:focus-within) :is(.fl-move,.rr-gear) {
+  opacity: 1;
+  pointer-events: auto;
+}

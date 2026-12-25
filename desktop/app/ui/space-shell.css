@@ -1,0 +1,58 @@
+body[data-space="panel"] {--fm-edge:var(--hb-line,#dfe6ed);--fm-green:var(--hb-accent,#007e80)}
+/* Keep the host in normal flow so its measured bounds exclude the toolbar. */
+body[data-space="panel"] .panel-split > .work-wrap {
+  container: space-work / inline-size;
+  position: relative;
+  --space-bar: 42px;
+  --space-identity: 350px;
+}
+body[data-space="panel"] .panel-split .url-bar,
+body[data-space="panel"] .live-stack .live-pane.sel > .live-head {
+  box-sizing: border-box;
+  height: var(--space-bar);
+  min-height: 0;
+  flex: 0 0 var(--space-bar);
+  padding: 0 8px;
+  gap: 4px;
+  background: white;
+  border-bottom: 1px solid var(--fm-edge);
+  border-radius: 0;
+}
+body[data-space="panel"] .panel-split .url-bar { overflow-x: auto; scrollbar-width: thin; }
+body[data-space="panel"] .panel-split .url-bar .ub { flex: none; margin: 0; min-height: 30px; }
+body[data-space="panel"] .panel-split .url-bar .url-text {
+  min-width: 84px;
+  margin: 0 4px;
+  padding-inline: 9px;
+  background: #f5f7fc;
+  border-color: var(--fm-edge);
+}
+body[data-space="panel"] .panel-split .url-bar .url-text:focus {
+  background: white;
+  outline: 2px solid var(--fm-green);
+  outline-offset: -2px;
+}
+body[data-space="panel"] .live-stack .live-pane.sel:has(> .embed-host) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Only the two duplicated controls in the embedded account header. */
+body[data-space="panel"] .live-pane:has(> .embed-host) > .live-head .live-acts
+  > button[data-duplicate-nav] { display: none; }
+body[data-space="panel"] .live-head .live-name .nm { min-width: 0; font-size: 13px; }
+body[data-space="panel"] .live-head .live-name { gap: 4px; }
+body[data-space="panel"] .live-head .live-acts .btn-primary { min-height: 30px; }
+body[data-space="panel"] .live-head > .acc-avatar { width: 26px; height: 26px; }
+@container space-work (min-width: 730px) {
+  body[data-space="panel"] .work-wrap:has(> .live-stack > .live-pane.sel > .embed-host) > .url-bar {
+    position: absolute;
+    inset: 0 var(--space-identity) auto 0;
+    z-index: 1;
+  }
+  body[data-space="panel"] .live-stack > .live-pane.sel:has(> .embed-host) > .live-head {
+    width: var(--space-identity);
+    align-self: flex-end;
+    border-left: 1px solid var(--fm-edge);
+  }
+}

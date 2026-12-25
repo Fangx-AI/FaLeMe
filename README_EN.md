@@ -10,7 +10,7 @@
 
 [Six target platforms · Check status](docs/platforms.md)
 
-[**Download ZIP**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**16s walkthrough**](demo/video/walkthrough.mp4) · [**Quick start**](demo/README.md) · [**Feedback**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
+[**Windows source**](desktop/README.md) · [**Download ZIP**](https://github.com/Fangx-AI/FaLeMe/archive/refs/heads/main.zip) · [**16s walkthrough**](demo/video/walkthrough.mp4) · [**Quick start**](demo/README.md) · [**Feedback**](https://github.com/Fangx-AI/FaLeMe/issues/new/choose)
 
 [简体中文](README.md)　/　English　/　[日本語](README_JA.md)
 
@@ -29,7 +29,7 @@
 | Drafts | Import copy and images together and resume a saved draft | [Editor](assets/editor.png) |
 | File checks | Catch mixed media, missing content and empty files | [CLI](docs/check.md) |
 
-**The Windows client is in private testing.** Accounts and drafts are demonstrated in the desktop preview. Live sign-in, uploads and publication receipts remain unverified on all six target platforms. [Platform status →](docs/platforms.md)
+**[Windows desktop source 1.1.0](desktop/README.md)** includes account management, image post batches, drafts and publication records. The recording below shows an earlier preview. Live sign-in, uploads and publication receipts remain unverified on all six target platforms. [Platform status →](docs/platforms.md)
 
 ## Quick start
 
@@ -41,7 +41,7 @@
 
 [Play the 16-second recording](demo/video/walkthrough.mp4) · [Screenshot guide](docs/start.md) · [Sample files](demo/guide)
 
-The recording shows an image post being imported and a local practice account selected. The archive includes the demo and checker. The Windows client is unavailable for download.
+The recording shows an image post being imported and a local practice account selected. The ZIP includes the [desktop source](desktop/app), demo and checker. A Windows installer is not included.
 
 <details>
 <summary><b>③ For developers · Check a video folder</b></summary>
@@ -58,6 +58,7 @@ Expect type `video` and filename `walkthrough.mp4`. [Source and tests](docs/deve
 
 ## Updates
 
+- **Desktop 1.1.0** · RedNote image batches retry topic matching once if the post was never submitted. They pause when the submission result is unclear. [Source and offline checks](desktop/README.md)
 - **Offline demo** · Chinese, English and Japanese UI, local preview and checklist export. [Changelog](CHANGELOG.md)
 - **Windows 1.1.0-preview.3** · Local practice covers image import, account selection and reopening drafts. [Guide](docs/start.md)
 
