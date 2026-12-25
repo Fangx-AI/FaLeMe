@@ -77,8 +77,15 @@ $env:DOUYA_PORT = "17788"
 - 结果不明、身份或素材变化、触发验证、回执或进度不完整时，先查原账号的发布记录与作品管理。不要删除历史锁。程序在提交前还会复核登录、直连和时间。
 - 等待期间可暂停。已经开始的提交无法保证撤回。需要恢复时从同一入口重新选择原清单，按实际回执和剩余间隔继续。程序重启、备份恢复与导入都不会自行执行旧授权。批次目录或上一级的 `STOP` 文件可拦截后续操作。时段结束后不跨日补发。
 
-## 完整离线回归
+## 排期测试与完整离线回归
 
-在 `desktop/` 目录执行 `node verify-build.cjs --test --serial`。完整回归使用 Playwright、无头 Chromium 及只读的旧程序对照样本。通过 `NODE_PATH` 提供测试依赖、`BROWSER_BIN` 指向 Chromium 可执行文件、`LEGACYAPP` 指向单独的旧程序源码目录。旧版对照样本不随这个版本分发，没有对照样本时可运行上面的独立检查。
+以下命令在 `desktop/` 目录运行。先把 `NODE_PATH` 设为含有 Playwright 的单个 `node_modules` 目录，把 `BROWSER_BIN` 设为无头 Chromium 可执行文件的完整路径。排期测试会单独查找 Playwright，在同一个 PowerShell 窗口中显式指定模块目录即可。
+
+```powershell
+$env:RESCHEDULE_PLAYWRIGHT = Join-Path $env:NODE_PATH "playwright"
+node tests/reschedule17.cjs
+```
+
+完整回归还需把 `LEGACYAPP` 指向只读的 `1.1.0-preview.3` 旧版 `app/` 目录，再执行 `node verify-build.cjs --test --serial`。仓库不含旧版对照样本。没有该样本时仍可运行排期测试和本文开头的四条检查。
 
 本次快照的 24 组基础回归和 24 组专项使用虚拟数据。真实平台登录、话题服务、上传、公开发布、消息和回执仍需单独验证。
