@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="反馈">
+  <g stroke="#142051" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-8 32 32)">
+      <rect x="6" y="14" width="52" height="38" rx="6" fill="#fffced"/>
+      <path d="M9 49L32 29 55 49" fill="#c3e1ff"/>
+      <path d="M8 16L32 36 56 16" fill="#fffced"/>
+      <path d="M32 45L21 35C13 26 25 18 32 26 39 18 51 26 43 35Z" fill="#ff5142" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="源码">
+  <g stroke="#142051" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="5" y="9" width="54" height="46" rx="7" fill="#3352ed"/>
+    <path d="M5 22V16Q5 9 12 9H52Q59 9 59 16V22Z" fill="#66dafa"/>
+    <path d="M13 16H14M20 16H21M27 16H28"/>
+    <path d="M18 31L26 38 18 45" fill="none" stroke="#fffced" stroke-width="4.5"/>
+    <path d="M33 45H45" stroke="#ffdc51" stroke-width="4.5"/>
+  </g>
+</svg>

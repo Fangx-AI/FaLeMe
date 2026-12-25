@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="134" height="40" viewBox="0 0 134 40" role="img" aria-label="16 秒早期演练">
+  <g stroke="#142051" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2">
+    <rect x="2" y="4" width="130" height="34" rx="10" fill="#142051" stroke="#fffced" stroke-width="2.8"/>
+    <rect x="2" y="1.5" width="130" height="34" rx="10" fill="#66dafa"/>
+    <circle cx="21" cy="18.5" r="9.5" fill="#fffced"/><path fill="#142051" d="M19 14.5V22.5L25 18.5Z" stroke-width="1.4"/>
+  </g>
+  <text x="80" y="23.5" text-anchor="middle" font-family="'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif" font-weight="700" font-size="14" fill="#142051">16 秒早期演练</text>
+</svg>

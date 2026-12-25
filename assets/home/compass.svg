@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="平台进度">
+  <g stroke="#142051" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 13C20 0 44 0 39 13Z" fill="#ffdc51"/>
+    <circle cx="32" cy="35" r="26" fill="#66dafa"/>
+    <circle cx="32" cy="35" r="20" fill="#fffced" stroke-width="2.6"/>
+    <path d="M19 49L26 29 45 21 38 41Z" fill="#ff5142" stroke-width="3"/>
+    <path d="M20 48L26 29 38 41Z" fill="#3352ed" stroke-width="3"/>
+    <circle cx="32" cy="35" r="3" fill="#fffced" stroke="none"/>
+  </g>
+</svg>

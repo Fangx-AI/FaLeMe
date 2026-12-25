@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="brand desc">
+  <title id="brand">发了么 · FaLeMe</title>
+  <desc id="desc">戴着蓝帽的信鸽背起装着视频的邮包，迎风飞向远方。</desc>
+  <defs>
+    <clipPath id="sky"><rect width="1200" height="480" rx="34"/></clipPath>
+    <pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2.3"/><circle cx="9.5" cy="9.5" r="2.3"/>
+    </pattern>
+    <path id="spark" d="M0-33C4-9 7-6 26 0 7 5 5 8 0 33-5 9-7 6-26 0-7-6-5-10 0-33Z"/>
+    <path id="letters" fill-rule="evenodd" d="
+      M8 11H35L31 34H53L56 1H86L83 34H144V58H78L75 68H133V88Q125 108 108 124Q125 130 148 133L137 160Q106 155 84 141Q67 152 41 160L31 137Q25 145 14 152L0 125Q30 103 46 58H4Z
+      M94 6L117 -5 137 15 112 24Z
+      M59 103Q47 122 34 134Q56 128 66 120Z
+      M74 91L87 107 101 91Z
+      M165 12H299V39L248 83V135Q248 158 223 158H185L179 129H210Q216 129 216 124V66L251 40H165Z
+      M373 0L406 11 357 64 382 63 415 24 443 39 358 125 419 120 403 93 430 82 469 146 438 160 433 147 312 157 307 131 357 87 314 90 309 67Z"/>
+    <path id="query" fill-rule="evenodd" d="M465 50C470 20 491 4 524 4 559 4 580 19 580 46 580 86 536 86 536 109H500C496 75 542 70 542 49 542 32 512 31 505 56ZM497 127H535V160H497Z"/>
+    <g id="wordmark">
+      <path d="M0 64L11 12Q13 2 24 2H68L66 10Q64 19 55 19H33L31 27H50L46 43H27L24 56Q22 64 14 64Z"/>
+      <path d="M54 27H67L64 38Q63 43 57 43H50Z" fill="#00bfb9"/>
+      <path fill-rule="evenodd" d="M111 19H130L120 64H102L103 59C79 77 62 55 74 31 81 17 99 13 110 24ZM102 33C91 30 85 50 96 50 105 50 111 34 102 33Z"/>
+      <path d="M145 2H167L157 47H183L179 64H131Z"/>
+      <path id="e" fill-rule="evenodd" d="M236 60Q223 67 205 65C171 61 184 16 218 17Q245 18 236 46H202Q202 56 231 50ZM204 36H220Q221 23 209 30Z"/>
+      <path d="M242 64L256 2H282L287 35 307 2H334L320 64H300L307 34 289 62H275L270 33 263 64Z"/>
+      <use xlink:href="#e" x="142"/>
+    </g>
+  </defs>
+  <g clip-path="url(#sky)" stroke-linejoin="round" stroke-linecap="round">
+    <rect width="1200" height="480" fill="#66dafa"/>
+    <path fill="url(#dots)" opacity=".11" d="M0 0H590L0 111ZM0 280L765 268 0 400ZM1200 0H915L1200 190ZM1200 275L888 466H1200Z"/>
+    <circle cx="927" cy="231" r="212" fill="#ffdc51"/>
+    <path fill="#ffb52c" d="M735 320A212 212 0 0 0 1137 211L860 260Z"/>
+    <g fill="#fffced">
+      <path d="M0 111H186L126 104Q110 70 81 83Q64 41 0 49ZM1200 92H1085L1122 86Q1128 62 1153 69Q1155 38 1200 33ZM1200 480V257Q1146 248 1138 310Q1090 293 1070 349Q981 324 961 439Q865 409 835 480Z"/>
+      <path d="M0 480V372Q36 357 67 399Q115 381 151 429Q184 410 229 441Q273 426 314 480ZM432 480Q453 431 512 444Q527 410 580 409Q621 357 688 399Q769 380 802 480Z"/>
+      <path d="M108 435L553 396 299 430ZM443 84L721 43 563 78ZM137 79L368 40 266 69ZM17 346L102 334 0 356Z"/>
+    </g>
+    <path fill="#23b2ea" d="M0 191L279 145 0 221ZM0 302L373 273 0 324ZM265 411L730 328 669 365ZM361 427L701 379 603 409ZM185 111L549 34 439 82ZM1200 114L1063 163 1200 132Z"/>
+    <path fill="#baefff" d="M0 469V420Q32 411 50 448Q111 421 139 470L320 480H0ZM1200 480V340Q1167 325 1145 373Q1092 352 1074 426Q1007 404 971 480ZM546 480Q576 439 623 459Q654 417 732 433L674 480Z"/>
+    <g transform="translate(86 137) rotate(-6) skewX(-12) scale(.966 1)" stroke="#142051">
+      <g stroke-width="25" transform="translate(-5 11)">
+        <use xlink:href="#letters"/><use xlink:href="#query"/>
+      </g>
+      <g stroke="#fffced" stroke-width="23" fill="#fffced">
+        <use xlink:href="#letters"/><use xlink:href="#query"/>
+      </g>
+      <use xlink:href="#letters" fill="#142051" stroke-width="1"/>
+      <use xlink:href="#query" fill="#ff5142" stroke="#ff5142" stroke-width="3"/>
+      <g transform="translate(83 191)" fill="#142051">
+        <use xlink:href="#wordmark" stroke="#fffced" stroke-width="13"/>
+        <use xlink:href="#wordmark" stroke="none"/>
+      </g>
+    </g>
+    <g stroke="#142051" stroke-width="8">
+      <!-- Tail feathers and feet -->
+      <path fill="#d4e9ff" d="M798 318Q707 310 643 345C618 361 655 379 694 373 620 414 707 436 771 388L826 349Z"/>
+      <path fill="#fffced" d="M794 316C732 276 595 295 613 320Q626 343 716 342Q660 353 671 370Q680 391 766 356"/>
+      <path fill="#ffad25" d="M806 362L738 389Q714 387 706 408Q673 444 718 443L789 414 830 399Z"/>
+      <path fill="none" stroke-width="5" d="M706 409L730 402"/>
+      <!-- Far wing -->
+      <path fill="#c4e1ff" d="M981 341Q1110 337 1155 249C1161 229 1149 212 1128 229Q1085 265 1011 247Z"/>
+      <path fill="#fffced" d="M1008 260Q1082 237 1110 247C1141 259 1102 282 1074 286Q1104 279 1100 294Q1095 316 1025 323"/>
+      <!-- Flight scarf -->
+      <path fill="#ff5344" d="M887 246C775 187 751 288 644 208L657 249 612 267C734 317 761 223 873 279Z"/>
+      <path fill="#c42e4a" stroke="none" d="M641 275Q710 282 764 242L809 251Q760 253 737 267Q692 292 641 275Z"/>
+      <!-- Breast -->
+      <path fill="#fffced" d="M905 206C876 190 761 232 744 318 724 416 861 425 941 395Q1044 359 1046 243Z"/>
+      <path fill="#c3e1ff" stroke="none" d="M749 321Q749 245 870 218L1037 256Q1016 296 950 294L847 359Q959 398 1023 315C963 421 743 430 749 321Z"/>
+      <path fill="none" stroke-width="5" d="M978 306Q985 318 992 307M984 326Q991 335 999 323"/>
+      <!-- Airmail satchel -->
+      <path fill="#ffae31" d="M860 337L929 249 958 260 891 360Z"/>
+      <path fill="none" stroke-width="3" d="M914 309L945 264"/>
+      <g transform="translate(754 299) rotate(9)">
+        <rect x="21" y="3" width="160" height="123" rx="22" fill="#f2602b"/>
+        <rect width="162" height="126" rx="20" fill="#ffad29"/>
+        <path d="M0 33H162V58Q162 84 139 84H22Q0 84 0 62Z" stroke="none" fill="#f37a25"/>
+        <path fill="#ffce39" d="M-3 19Q-3-4 21-4H143Q165-4 165 19V44Q165 66 144 66H19Q-3 66-3 44Z"/>
+        <path fill="none" stroke-width="3" stroke-dasharray="5 7" d="M9 32V43Q9 54 21 54H140Q153 54 153 42V32"/>
+        <path fill="none" stroke="#fff3a4" stroke-width="6" d="M11 26Q10 9 27 9H129"/>
+        <rect x="44" y="26" width="74" height="62" rx="17" fill="#ff5246" stroke-width="6"/>
+        <path fill="#fffced" stroke="none" d="M73 41Q70 40 70 44V70Q70 74 74 73L96 60Q99 57 96 55Z"/>
+        <path fill="none" stroke-width="4" d="M22 100L30 96M40 102L48 98"/>
+      </g>
+      <!-- Near wing -->
+      <path fill="#fffced" d="M905 273C892 210 844 169 784 110Q748 76 710 51C664 18 644 69 719 133 657 82 629 135 711 177 648 162 659 223 761 231 709 250 774 286 818 276Q843 306 882 296Z"/>
+      <path fill="#bddfff" stroke="none" d="M899 274C861 266 863 210 797 185Q821 212 786 207Q753 204 751 183Q749 160 710 138Q730 165 726 176Q721 189 691 181Q756 219 824 225Q846 229 832 240Q818 253 769 244Q795 266 832 264Q858 296 883 288Z"/>
+      <path fill="none" stroke-width="6" d="M709 176L744 187M718 132L757 160M761 231L787 232M824 277Q865 289 876 258"/>
+      <path fill="none" stroke-width="5" d="M780 170Q818 193 826 220M818 185Q842 199 850 227"/>
+      <!-- Scarf and knot -->
+      <path fill="#ff5344" d="M1021 219C1054 227 1042 262 1004 276Q950 298 885 266L891 223Z"/>
+      <path stroke="#ffae4b" stroke-width="6" fill="none" d="M937 269Q974 281 1013 256"/>
+      <path fill="#e94745" d="M916 230Q929 211 905 205Q867 195 867 228Q869 268 899 266Q918 264 916 230Z"/>
+      <path fill="none" stroke-width="5" d="M893 238Q891 227 902 222"/>
+      <!-- Head and cheek -->
+      <path fill="#fffced" d="M890 203C835 127 928 53 1016 99Q1068 124 1061 193 1057 239 996 253Q934 269 890 233L862 224Q850 219 874 209Q846 196 858 184Z"/>
+      <path fill="#c3e1ff" stroke="none" d="M886 150L1038 115Q1051 125 1054 149L1044 146Q936 142 894 178ZM872 216Q906 222 921 230 968 254 1038 223Q1016 251 963 252Q923 251 891 229Z"/>
+      <path fill="#ff9a85" stroke="none" d="M913 205C919 190 966 194 965 209S904 225 913 205Z"/>
+      <path fill="none" stroke="#ed5654" stroke-width="4" d="M927 205L922 213M940 204L935 212M953 203L948 211"/>
+      <g transform="translate(993 178) rotate(-7)">
+        <ellipse rx="22" ry="30" stroke="none" fill="#142051"/>
+        <circle cx="5" cy="-11" r="9" stroke="none" fill="white"/>
+        <circle cx="-7" cy="8" r="4" stroke="none" fill="#66dafa"/>
+      </g>
+      <path fill="none" stroke-width="6" d="M963 149Q976 134 989 140"/>
+      <path fill="#fa6540" d="M1026 190Q1067 255 1090 198L1083 185Z"/>
+      <path fill="#ffce39" d="M1027 190Q1052 143 1106 183Q1111 190 1064 196Q1043 199 1027 190Z"/>
+      <path fill="none" stroke-width="5" d="M1061 177L1066 178M1023 195Q1024 189 1031 185"/>
+      <!-- Cap and visor -->
+      <path fill="#3352ed" d="M873 181Q861 161 861 145C789 119 862 48 939 38 1038 24 1085 79 1032 112Q943 112 873 181Z"/>
+      <path fill="#183298" stroke="none" d="M863 141Q995 52 1046 76 1057 89 1031 107Q944 111 874 171Z"/>
+      <path fill="none" stroke-width="5" d="M860 146Q900 113 960 98"/>
+      <path fill="none" stroke="#81ceff" stroke-width="9" d="M849 110Q858 78 904 61M921 56L933 53"/>
+      <path fill="#3454ed" d="M913 150C954 102 1068 70 1091 96Q1107 115 1030 124Q972 127 913 150Z"/>
+      <path fill="#142051" stroke="none" d="M942 137Q1000 97 1089 104Q1069 117 1018 120Z"/>
+      <circle cx="883" cy="146" r="9" fill="#ffce39" stroke-width="5"/>
+      <g transform="translate(974 78) rotate(-16)">
+        <circle r="35" stroke-width="6" fill="#fffced"/>
+        <path fill="#2d44ff" stroke="none" d="M-22 19L-11-13Q-9-18-4-18H24L21-11Q19-7 14-7H-1L-3-1H10L6 9H-7L-9 15Q-10 19-15 19Z"/>
+        <path fill="#00bfb9" stroke="none" d="M13-1H22L19 6Q18 9 14 9H9Z"/>
+      </g>
+    </g>
+    <g stroke="#142051" stroke-width="5" fill="#ffdc51">
+      <use xlink:href="#spark" transform="translate(55 123) rotate(-14) scale(.86)"/>
+      <use xlink:href="#spark" transform="translate(549 325) rotate(13) scale(.95)"/>
+      <use xlink:href="#spark" transform="translate(589 294) scale(.43)"/>
+      <use xlink:href="#spark" transform="translate(1131 133) scale(.75)"/>
+      <use xlink:href="#spark" transform="translate(1101 386) rotate(11) scale(1.12)"/>
+    </g>
+    <g fill="#fffced">
+      <use xlink:href="#spark" transform="translate(437 42) scale(.6)"/>
+      <use xlink:href="#spark" transform="translate(306 416) scale(.7)"/>
+      <use xlink:href="#spark" transform="translate(1155 314) scale(.6)"/>
+    </g>
+    <rect x="2" y="2" width="1196" height="476" rx="32" stroke="#142051" stroke-width="4" fill="none"/>
+  </g>
+</svg>
