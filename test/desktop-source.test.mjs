@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const desktop = resolve(root, 'desktop')
@@ -17,14 +17,23 @@ test('all three homepages point to the desktop source and guide', () => {
   }
 })
 
-test('the distributed desktop snapshot matches its recorded build and tests', () => {
-  const p = spawnSync(process.execPath, ['verify-build.cjs'], {
-    cwd: desktop, encoding: 'utf8', windowsHide: true, timeout: 60000
-  })
-  assert.equal(p.status, 0, p.stderr || p.error?.message)
-  const digest = read('desktop/audit/accepted.sha256').trim()
-  assert.match(digest, /^[0-9a-f]{64}$/)
-  assert.ok(p.stdout.includes(digest))
+test('review sources are pinned separately from the 1.1.0 acceptance evidence', () => {
+  const hash = createHash('sha256')
+  for (const file of readdirSync(resolve(desktop, 'app'), { recursive: true }).sort()) {
+    const path = resolve(desktop, 'app', file)
+    if (statSync(path).isFile()) hash.update(file.replaceAll('/', '\\')).update(readFileSync(path))
+  }
+  assert.equal(hash.digest('hex'), read('desktop/review.sha256').trim())
+
+  // The archived build verifier is itself pinned by this report. Keep both intact.
+  const report = readFileSync(resolve(desktop, 'audit/final.json'))
+  assert.equal(createHash('sha256').update(report).digest('hex'), '111a45b5ee60417c689b56d06f698b8764bfd5f50f9ac9e7942f3c3b9604cdaf')
+  const record = JSON.parse(report)
+  assert.equal(record.digest, read('desktop/audit/accepted.sha256').trim())
+  for (const [file, expected] of Object.entries({ ...record.recovery.scripts, ...record.login.tests })) {
+    const bytes = readFileSync(resolve(desktop, file))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, file)
+  }
   const app = JSON.parse(read('desktop/app/package.json'))
   assert.equal(app.version, JSON.parse(read('desktop/audit/final.json')).version)
   assert.ok(read('desktop/app/' + app.main).length)

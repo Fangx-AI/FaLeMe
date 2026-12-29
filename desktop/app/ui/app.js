@@ -5868,10 +5868,11 @@ function sizeTip(f) {
     if(!p.loggedIn) {
       // Ordinary navigation also reports loggedIn:false. Only the account tab's
       // official sign-in route is evidence. Opening a login dialog is not.
-      if (!acc || acc.platform!=='netease' || acc.identityMismatch || p.loginLayer || pop || p.loginRequired===false) return;
+      if (!acc || !['netease','xhs'].includes(acc.platform) || acc.identityMismatch || p.loginLayer || pop || p.loginRequired===false) return;
       let url;
       try { url=new URL(p.url); } catch { return; }
-      if(url.origin!=='https://mp.163.com' || url.username || url.password || url.pathname!=='/login.html')return;
+      if(url.username || url.password) return;
+      if(acc.platform==='xhs' ? !(p.loginRequired && url.origin==='https://creator.xiaohongshu.com' && /^\/login\/?$/.test(url.pathname)) : url.origin!=='https://mp.163.com' || url.pathname!=='/login.html')return;
       (state.loginRedirects ||= new Set()).add(p.id);
       if (!acc.loginRequired) {
         Object.assign(acc,{loginRequired:true,loginState:'expired'});
@@ -5886,6 +5887,12 @@ function sizeTip(f) {
     const expected=acc?.loginNickname||(acc&&stablePersonalName(acc.name,acc.platform)?acc.name:'');
     const confirmedIdentity=p.identityVerified===true&&p.loginNickname===nick;
     if(expected&&expected!==nick&&!confirmedIdentity)return identityWarning();
+    const recoveringXhs = platform==='xhs' && (acc?.loginRequired || state.loginRedirects?.has(p.id));
+    if (recoveringXhs) {
+      if (nick !== expected || p.loginNickname !== nick) return;
+      state.loginRedirects?.delete(p.id);
+      if (!pop) { Promise.resolve(refresh()).catch(()=>{}); return; }
+    }
     if (platform==='netease' && (acc?.loginRequired || state.loginRedirects?.has(p.id))) {
       // Do not promote an account on a URL, stale cookies, or a cached nickname.
       // loggedIn comes from the main process after the server accepts the identity.
@@ -5896,7 +5903,7 @@ function sizeTip(f) {
       if (!pop) Promise.resolve(refresh()).catch(()=>{});
     }
     if(state.lastIdentityWarning===p.id)state.lastIdentityWarning=null;
-    if(pop&&(platform==='baijiahao'||platform==='netease')){
+    if(pop&&(recoveringXhs||platform==='baijiahao'||platform==='netease')){
       if(pop.finishing||pop.committed)return;
       pop.finishing=true;
       (async()=>{
@@ -5914,11 +5921,11 @@ function sizeTip(f) {
         if(!state.loginPopup&&state.active==='panel'&&state.accounts.some(a=>a.id===p.id&&(a.loginNickname||a.name)===nick)){
           if(state.loginEntry)delete state.loginEntry[p.id];
           // Replace only the obsolete sign-in screen, never a creator's editor.
-          if (platform==='netease' && acc?.loginRequired) {
+          if (recoveringXhs || (platform==='netease' && acc?.loginRequired)) {
             let u;
             try { u=new URL(state.embedUrls?.[p.id]); } catch {}
             const home=platformUrls(platform).home;
-            if(u?.origin==='https://mp.163.com' && u.pathname==='/login.html' && home)
+            if(home && (recoveringXhs ? u?.origin==='https://creator.xiaohongshu.com' && /^\/login\/?$/.test(u.pathname) : u?.origin==='https://mp.163.com' && u.pathname==='/login.html'))
               (state.navWant ||= {})[p.id]=home;
           }
           selectPane(p.id);

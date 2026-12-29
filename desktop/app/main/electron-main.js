@@ -218,6 +218,97 @@ function readWeiboUid(name) {
     return target.pathname.match(/^\/u\/([1-9]\d{0,23})\/?$/)?.[1]||'';
   } catch { return ''; }
 }
+// Serialized into the creator's main document. Do not infer identity from the
+// presence of statistics, suggested authors, cached markup or the page URL.
+function readXhsOwner(bad, picOf, boxOk) {
+  const none = {name:'', avatar:'', confident:false, visibleName:false};
+  if (window !== window.top || location.origin !== 'https://creator.xiaohongshu.com') return none;
+  const visible = el => {
+    if (!el || el.closest('[hidden],[inert],[aria-hidden="true"]') ||
+        (el.checkVisibility && !el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))) return false;
+    const b = el.getBoundingClientRect();
+    return b.width>0 && b.height>0 && b.bottom>0 && b.right>0 && b.top<innerHeight && b.left<innerWidth;
+  };
+  const excluded = 'article,aside,footer,[data-owner="other"],.activity-item,.user-feed,.peer-card,[role="dialog"],[role="listitem"],[contenteditable]:not([contenteditable=false]),' +
+    '.note-card,.note-item,.note-list,.feed-item,.feed-list,[class*="comment" i],[class*="recommend" i],[class*="message" i],.notice-list,.notification';
+  const clean = el => String(el.innerText || '').replace(/[\u200b\ufeff]/g,'').trim().normalize('NFC');
+  for (const node of document.querySelectorAll('dialog[open],[role="dialog"],[aria-modal=true],.d-modal,.d-dialog,.login-box,.login-container,.login-modal,.login-mask,.captcha,.captcha-container,.yidun_popup,input[type=password],iframe[src*="passport"],iframe[src*="captcha"]')) {
+    if (visible(node)) return none;
+  }
+  // A page can retain a previous user's header under a login layer. A note
+  // title about logging in is not such a layer.
+  const statusLabels=[];
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  for (let n=walker.nextNode(); n; n=walker.nextNode()) {
+    const text=n.nodeValue.trim();
+    if (!/^(?:账号状态正常|切换中|正在切换账号|账号切换中|安全验证|请完成验证|登录|立即登录|去登录|重新登录|短信登录|扫码登录|验证码登录|请先登录|请完成安全验证|登录已失效|登录已过期)$/.test(text)) continue;
+    const el=n.parentElement;
+    if (!el || el.closest(excluded+',script,style,template') || !visible(el)) continue;
+    if (text==='账号状态正常') {
+      if (clean(el)==='账号状态正常') statusLabels.push(el);
+    } else if (!/^(?:登录|立即登录|去登录|重新登录)$/.test(text) ||
+               el.closest('button,[role=button],a,form,header,[role=banner],.login-btn')) return none;
+  }
+  const names=new Map();
+  function take(el, parent) {
+    if (!visible(el) || el.closest(excluded)) return;
+    // A partial nickname can match a different account. Reject the whole
+    // candidate if any non-empty part is concealed, even inside a visible span.
+    const parts=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+    for(let n=parts.nextNode();n;n=parts.nextNode()){
+      if(!n.data.trim()) continue;
+      const part=n.parentElement;
+      if(!visible(part)||part.closest(excluded))return;
+      const style=getComputedStyle(part);
+      if([style.color,style.webkitTextFillColor].some(c=>/^rgba\([^)]*,\s*0\)$/.test(c)))return;
+      const range=document.createRange();
+      range.selectNodeContents(n);
+      const box=range.getBoundingClientRect();
+      if(!box.width||!box.height||box.bottom<=0||box.right<=0||box.top>=innerHeight||box.left>=innerWidth)return;
+    }
+    const value=clean(el);
+    if (bad(value) || /[\r\n]|账号状态|小红书账号|获赞与收藏|关注数|粉丝数/.test(value)) return;
+    names.set(value,parent);
+  }
+  const head='header,[role=banner],.header,.creator-header,.header-container,.header-right,.top-bar,.topbar,.user-menu';
+  const card='.creator-info,.user-info,.account-info,.account-card,.creator-card,.profile-card';
+  for (const el of document.querySelectorAll('.name-box,.account-name,.user-name,.nickname,.nick-name,.user-nickname,.name')) {
+    const root=el.closest(head+','+card);
+    if (root) {
+      if (!el.matches('.name') || root.matches(card)) take(el,root);
+    } else if (el.matches('.name-box') && !el.closest('main,[role=main]') &&
+               el.getBoundingClientRect().top<=120 && el.parentElement?.querySelector('img,[class*="avatar" i]')) {
+      take(el,el.parentElement);
+    }
+  }
+  // Some builds use generated classes. Only the name immediately next to an
+  // account status marker inside the same labelled personal card is eligible.
+  if (/^\/(?:new|creator)\/home\/?$/.test(location.pathname)) {
+    for (const status of statusLabels) {
+      let line=status;
+      for(let depth=0; depth<3 && !line.previousElementSibling && line.parentElement &&
+          clean(line.parentElement)==='账号状态正常'; depth++) line=line.parentElement;
+      const name=line.previousElementSibling;
+      if (!name || name.childElementCount>2 || name.querySelector('button,input,article,[role="dialog"]')) continue;
+      let root=line.parentElement;
+      for(let i=0; i<5 && root && root!==document.body && !root.matches('main,[role=main]');i++,root=root.parentElement) {
+        const text=clean(root);
+        if(text.length>460 || root.querySelector('article,aside,.note-card,.comment-list')) break;
+        if(/小红书账号\s*[:：]/.test(text) && text.includes('关注数') && text.includes('粉丝数')) {
+          take(name,root);
+          break;
+        }
+      }
+    }
+  }
+  if (names.size!==1) return none;
+  const [name,root]=names.entries().next().value;
+  // The first image in the header may be a brand mark or a notification.
+  // Preserve the saved avatar unless there is a single visible owner avatar.
+  const avatars=[...root.querySelectorAll('img[class*="avatar" i],[class*="avatar" i] img')].filter(
+    el=>!el.closest(excluded) && visible(el) && boxOk(el));
+  return {name,avatar:avatars.length===1?picOf(avatars[0]):'',confident:true,visibleName:true};
+}
 const PROFILE_SCRIPT = `(() => {
   try {
     const menu = {'首页':1,'数据中心':1,'作品发布':1,'内容管理':1,'收入变现':1,'创作服务':1,'智能创作':1,'通知':1,'消息':1,'发布':1,'设置':1,'创作者中心':1,'抖音创作者中心':1,'作品管理':1,'评论管理':1,'私信':1,'粉丝':1,'关注':1,'获赞':1,'登录':1,'扫码':1,'扫码登录':1,'去登录':1,'已登录':1,'待登录':1,'创作灵感':1,'互动管理':1,'小红书':1,'抖音':1,'快手':1,'哔哩哔哩':1,'微博':1,'知乎':1,'充钻石':1,'钻石':1,'AI分身':1,'随变':1,'世界书':1,'造世界':1,'AI工坊':1,'切换':1,'退出账号':1,'百家号':1,'暂无昵称':1,'暂无昵称佩戴':1,'当前等级':1,'百家号设置':1};
@@ -279,6 +370,7 @@ const PROFILE_SCRIPT = `(() => {
     let host = null;
     let hostText = '';
     const pageText = String((document.body && document.body.innerText) || '').slice(0, 6000);
+    const onXhs = location.origin === 'https://creator.xiaohongshu.com';
     const onDouyin = String(location.hostname || '') === 'creator.douyin.com';
     const onBjh = String(location.hostname || '') === 'baijiahao.baidu.com';
     const onWeibo = /(^|\\.)weibo\\.com$/.test(String(location.hostname || '')) && String(location.hostname || '').indexOf('passport') < 0;
@@ -286,6 +378,7 @@ const PROFILE_SCRIPT = `(() => {
     const onToutiao = String(location.hostname || '') === 'mp.toutiao.com' && String(location.pathname || '').indexOf('login') < 0;
     const onCard = !onToutiao && /mp\\.sohu\\.com|mp\\.weixin\\.qq\\.com|member\\.bilibili\\.com|channels\\.weixin\\.qq\\.com|work\\.weixin\\.qq\\.com|cp\\.kuaishou\\.com|om\\.qq\\.com|mp\\.yiche\\.com|mp\\.163\\.com|mp\\.dayu\\.com|yidianzixun\\.com|mp\\.xueqiu\\.com|jianshu\\.com|creator\\.xiaohongshu\\.com/.test(String(location.hostname || '')) && !/login|signin|sign_in|sign-in|passport/i.test(String(location.pathname || '') + String(location.hash || ''));
     const chooser = (pageText.indexOf('我是创作者') >= 0 && pageText.indexOf('我是MCN机构') >= 0) || pageText.indexOf('扫码登录') >= 0 || pageText.indexOf('验证码登录') >= 0;
+    if (onXhs) return onCard ? (${readXhsOwner.toString()})(bad,picOf,boxOk) : {name:'',confident:false};
     if (onDouyin && chooser && pageText.indexOf('抖音号') < 0) return { name: '', avatar: '', confident: false };
     const clipNick = (raw) => {
       const s = String(raw || '').trim().split(/[|｜]/)[0].trim();
@@ -874,6 +967,7 @@ function normalizeProfile(info,topUrl) {
   const platformUid=/^https:\/\/(?:(?:www|me)\.)?weibo\.com\//.test(topUrl||'') &&
     typeof info?.platformUid==='string' && /^[1-9]\d{0,23}$/.test(info.platformUid) ? info.platformUid : '';
   return {name,avatar,confident:!!(info&&info.confident&&name),
+    fromMainFrame: !!topUrl && info?.visibleName === true,
     ...(platformUid?{platformUid,uidPlatform:'weibo'}:{})};
 }
 function frameWalk(frame, out) {
@@ -906,7 +1000,13 @@ function readVisibleProfile(wc) {
   const script = PROFILE_SCRIPT;
   const empty = { name: '', avatar: '', confident: false };
   const frames = [];
-  try { frameWalk(wc.mainFrame, frames); } catch (e) {}
+  try {
+    // Embedded third-party documents cannot authenticate a creator account.
+    if(hostOf(wc.getURL())==='creator.xiaohongshu.com') {
+      if(!wc.mainFrame) return Promise.resolve(empty);
+      frames.push(wc.mainFrame);
+    } else frameWalk(wc.mainFrame, frames);
+  } catch (e) { return Promise.resolve(empty); }
   const runners = (frames.length ? frames : [null]).map((frame) => {
     const run = frame && frame.executeJavaScript ? frame.executeJavaScript(script) : wc.executeJavaScript(script, true);
     return Promise.resolve(run).then((info) => normalizeProfile(info,frame&&frame===wc.mainFrame?wc.getURL():'')).catch(() => empty);
@@ -1244,7 +1344,9 @@ function sessionLoggedIn(url, profile) {
   if (!profile || !profile.confident || !profile.name) return false;
   return acceptableNick(profile.name);
 }
-const readingProfile = new WeakMap();
+// Only outstanding reads are held. An account can have a tab and a login
+// window at once; a newer redirect invalidates older reads in both.
+const readingProfile = new Map();
 function emitEmbedUrl(id, wc) {
   if (!wc || wc.isDestroyed() || !embedWin || embedWin.isDestroyed()) return;
   let url = '';
@@ -1253,14 +1355,15 @@ function emitEmbedUrl(id, wc) {
   // A generic loggedIn:false is also sent while a healthy page is loading.
   const loginLayer=!!(wc.__fmLoginActive || wc.__fmLoginSource);
   const location=pageUrl(url);
-  const loginPage=wc.__fmAccountTab && !loginLayer && location?.origin==='https://mp.163.com' &&
-    !location.username && !location.password && location.pathname==='/login.html';
+  const loginPage=wc.__fmAccountTab && !loginLayer && !location?.username && !location?.password && (
+    (location?.origin==='https://mp.163.com' && location.pathname==='/login.html') ||
+    (location?.origin==='https://creator.xiaohongshu.com' && /^\/login\/?$/.test(location.pathname)));
   // Scheduled profile reads can outlive a successful sign-in in a separate popup.
   // Consume the redirect once per document, not once per poll.
   if (!loginPage) wc.__fmReportedLogin=false;
   let loginRequired=false;
   if (loginPage && !wc.__fmReportedLogin) {
-    readingProfile.delete(wc);
+    for (const [target,job] of readingProfile) if (job.id===id) readingProfile.delete(target);
     try { loginRequired=!!srvEarly?.noteLoginPage?.(id,url); }
     catch { loginRequired=true; }
     wc.__fmReportedLogin=loginRequired;
@@ -1271,7 +1374,9 @@ function emitEmbedUrl(id, wc) {
     const nickname = (profile && profile.name) || '';
     const avatar = (profile && profile.avatar) || '';
     const result=sessionLoggedIn(url,profile)
-      ? persistEmbedProfile(id,{name:nickname,avatar,platformUid:profile.platformUid,uidPlatform:profile.uidPlatform},wc.__fmLoginSource===id)
+      ? persistEmbedProfile(id,{name:nickname,avatar,platformUid:profile.platformUid,uidPlatform:profile.uidPlatform,
+          confident:profile.confident,creatorPage:profile.fromMainFrame && (wc.__fmAccountTab || wc.__fmLoginSource===id) ? url : ''
+        },wc.__fmLoginSource===id)
       : {ok:false};
     const loggedIn=result.ok===true;
     try { embedWin.webContents.send('embed:url', {
@@ -1282,16 +1387,18 @@ function emitEmbedUrl(id, wc) {
   };
   // 地址打开创作者路径还不算登录。读到合格昵称才通知界面。
   send({ name: '', avatar: '', confident: false });
-  if (loginRequired || (isAuthUrl(url) && !loggedInUrl(url))) return;
+  if (loginPage || (isAuthUrl(url) && !loggedInUrl(url))) return;
   const prior = readingProfile.get(wc);
-  if (prior?.url === url && prior.id === id && Date.now() - prior.since < 1500) return;
-  const attempt = { id, url, since:Date.now() };
+  const doc = wc.__fmDocument;
+  if (prior?.url === url && prior.id === id && prior.doc === doc && Date.now() - prior.since < 1500) return prior.done;
+  const attempt = { id, url, doc, since:Date.now() };
   readingProfile.set(wc,attempt);
-  readVisibleProfile(wc).then(profile => {
-    if (readingProfile.get(wc) === attempt) send(profile || {});
+  attempt.done=readVisibleProfile(wc).then(profile => {
+    if (readingProfile.get(wc) === attempt && wc.__fmDocument === doc) send(profile || {});
   }).catch(() => {}).finally(() => {
     if (readingProfile.get(wc) === attempt) readingProfile.delete(wc);
   });
+  return attempt.done;
 }
 const profilePokeAt = new Map();
 function pokeOpenProfile(id, view) {
@@ -1748,6 +1855,7 @@ function ensureEmbedView(id, partitionId, notifyId) {
   });
   view.webContents.on('did-navigate', () => {
     wc.__fmReportedLogin=false;
+    wc.__fmDocument=(wc.__fmDocument||0)+1;
     announce();
   });
   view.webContents.on('did-navigate-in-page', announce);

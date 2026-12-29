@@ -2337,7 +2337,7 @@ function accountIsKept(a) {
 }
 // Saved rows stay in their groups. Eligibility for tasks still requires accountIsKept.
 function accountIsListed(a) {
-  return accountIsKept(a) || !!(a?.loginRequired && !a.provisional && a.platform === 'netease' && stablePersonalName(a.name,a.platform));
+  return accountIsKept(a) || !!(a?.loginRequired && !a.provisional && ['netease','xhs'].includes(a.platform) && stablePersonalName(a.name,a.platform));
 }
 function loginRequiredResult(a) {
   return {id:a.id, ok:false, loginRequired:true, reason:'需要重新登录'};
@@ -2345,10 +2345,13 @@ function loginRequiredResult(a) {
 // Private main-process signal. Never accept this via the renderer RPC or store the redirect URL.
 function noteLoginPage(id, url) {
   const a = db.accounts.find(x=>x.id===id);
-  if (!a || a.provisional || a.platform !== 'netease' || !accountIsListed(a)) return false;
+  if (!a || a.provisional || !accountIsListed(a)) return false;
   let u;
   try { u = new URL(url); } catch { return false; }
-  if (u.origin !== 'https://mp.163.com' || u.username || u.password || u.pathname !== '/login.html') return false;
+  if (u.username || u.password) return false;
+  const netease = a.platform==='netease' && u.origin==='https://mp.163.com' && u.pathname==='/login.html';
+  const xhs = a.platform==='xhs' && u.origin==='https://creator.xiaohongshu.com' && /^\/login\/?$/.test(u.pathname);
+  if (!netease && !xhs) return false;
   if (a.loginRequired) return true;
   const at = new Date().toISOString();
   a.loginRequired = true;
@@ -2465,6 +2468,13 @@ function embedLoginResult(id, profile, allowRecovery) {
 }
 function hasVerifiedRecoveryIdentity(a, p) {
   if (!a || a.provisional || !p || p.confident === false) return false;
+  if (a.platform === 'xhs' && p.confident === true && p.creatorPage) {
+    try {
+      const u = new URL(p.creatorPage);
+      return !u.username && !u.password && u.origin === 'https://creator.xiaohongshu.com' &&
+        /^\/(?:new|creator)\/home\/?$/.test(u.pathname) && !/login|signin|passport/i.test(u.hash);
+    } catch { return false; }
+  }
   if (p.uidPlatform !== a.platform) return false;
   // NetEase creator-header read sets uidPlatform:'netease' without a numeric UID.
   if (a.platform === 'netease') return true;
