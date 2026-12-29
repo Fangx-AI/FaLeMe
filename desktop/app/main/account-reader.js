@@ -24,7 +24,30 @@ function read({platform:p,name,advance=false,child=false,manualHome}){
  // Never let work titles, messages or recommendations attest the owner, a gate or account totals.
  const gate=[],lines=[],groups=[];
  const excluded=foreign+','+(selectors[p]||'article')+',article,.recommend,.comment-list,[contenteditable=true],script,style,template,textarea';
- const periodLabel=/今天|今日|昨天|昨日|净增|新增|近\s*\d+\s*[天日]|本周|本月|过去\s*\d+\s*[天日]/;
+ const periodLabel=/今天|今日|昨天|昨日|净增|新增|(?:近|过去|最近)\s*[\d一二两三四五六七八九十百零〇]+\s*(?:个)?[天日周月季年]|[本上这当](?:个)?(?:周|月|季|年)|(?:\d{4}[年./-])?\d{1,2}[月./-]\d{1,2}日?\s*(?:至|到|[-—–~～])\s*(?:\d{4}[年./-])?\d{1,2}[月./-]\d{1,2}日?/;
+ const metricBox='.account-total,.metric-card,.data-card,[class^="metricCard-"]';
+ const region='section,[role=region],'+metricBox;
+ const dates=new WeakMap();
+ // An inner tile inherits its section's period, but never a sibling tile's period.
+ function dated(el){
+  for(let box=el.closest(region);box;box=box.parentElement?.closest(region)){
+   if(!dates.has(box)){
+    const heads=all('h1,h2,h3,h4,h5,h6,[role=heading],.period,.date-range,.card-title,.section-title,.title',box);
+    dates.set(box,heads.some(h=>h.closest(region)===box&&!h.closest(excluded)&&!transparent(h)&&periodLabel.test(text(h))));
+   }
+   if(dates.get(box))return true;
+  }
+  return false;
+ }
+ const cells=[],cardItems=new Map();
+ const outdated='del,s,strike,[data-stale="true"],.old-value,.previous-value';
+ const stale=new WeakSet();
+ const struck=el=>{
+  for(let x=el;x&&x!==document.body;x=x.parentElement){
+   if(getComputedStyle(x).textDecorationLine?.includes('line-through'))return true;
+  }
+  return false;
+ };
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  for(let node=walker.nextNode();node;node=walker.nextNode()){
   const el=node.parentElement,v=node.data.trim();
@@ -36,10 +59,18 @@ function read({platform:p,name,advance=false,child=false,manualHome}){
   if(el.closest('[role=dialog],dialog,.login-box,.captcha'))gate.push(v);
   if(el.closest(excluded))continue;
   gate.push(v);
-  const area=el.closest('section,[role=region],.metric-card,.data-card');
-  if(area&&periodLabel.test(text(area.querySelector('h1,h2,h3,h4,[role=heading],.period,.date-range'))))continue;
+  if(dated(el))continue;
+  if(el.closest(outdated)||struck(el)){
+   for(let x=el;x&&!stale.has(x);x=x.parentElement)stale.add(x);
+   continue;
+  }
   for(const item of v.split(/[\n\t]+/).map(x=>x.trim()).filter(Boolean)){
-   lines.push(item);groups.push(el.parentElement);
+   const box=el.closest(metricBox),entry={el,value:item,box};
+   if(box){
+    if(!cardItems.has(box))cardItems.set(box,[]);
+    cardItems.get(box).push(entry);
+   }
+   cells.push(entry);lines.push(item);groups.push(el.parentElement);
   }
  }
  const top=gate.join('\n');
@@ -143,17 +174,51 @@ function read({platform:p,name,advance=false,child=false,manualHome}){
   if(Number.isSafeInteger(number))reported.add(number);
  }
  if(reported.size===1)stats.reportedNet30=[...reported][0];
+ // Accept a label and a value from separate subtrees only within one unambiguous card.
+ const safePair=(card,items)=>{
+  if(items?.length!==2||mixed.has(card)||stale.has(card)||card.querySelector(outdated+','+metricBox+','+excluded))return false;
+  const [a,b]=items;
+  return a.el!==b.el&&!a.el.contains(b.el)&&!b.el.contains(a.el)&&
+   !a.el.closest(outdated)&&!b.el.closest(outdated)&&!periodLabel.test(text(card));
+ };
+ const grouped=new Set();
+ for(const [box,items] of cardItems){
+  if(!safePair(box,items))continue;
+  grouped.add(box);
+ }
  const total=(k,re)=>{for(let i=0;i<lines.length;i++){if(periodLabel.test(lines[i-1]||''))continue;const m=lines[i].match(re);if(m)put(stats,k,m[1])}};
  for(const [k,labels] of Object.entries({fans:['总用户数','总粉丝量','总粉丝','总粉丝数','粉丝总数','累计粉丝数','粉丝数','总关注人数','关注者总数'],works:['作品总数','已发布作品数','总作品数','总内容量','累计投稿量','已发布内容数','全部作品数'],likes:['总获赞量','累计点赞数','获赞总数','获赞'],income:['累计收益','总收益'],plays:['总播放量','累计播放量'],reads:['累计阅读量','总阅读量','总阅读数']})){
+  for(const box of grouped){
+   const [label,value]=cardItems.get(box);
+   if(labels.includes(label.value))put(stats,k,value.value);
+  }
   for(let i=0;i<lines.length;i++){
+   if(cells[i].box||cells[i+1]?.box||stale.has(groups[i]))continue;
    if(p==='xhs'&&lines[i]==='粉丝数'&&lines[i-2]==='关注数')continue;
    if(!labels.includes(lines[i])||periodLabel.test(lines[i-1]||'')||groups[i]!==groups[i+1])continue;
    put(stats,k,lines[i+1]);
   }
  }
  if(p==='xhs'){
+   // In the owner summary each of the three counters can be its own sibling group.
+   // Verify the complete sequence before accepting a number preceding its label.
+   for(const label of cells){
+    if(label.value!=='粉丝数')continue;
+    const unit=label.el.parentElement,root=unit?.parentElement;
+    if(!root?.closest('.creator-info,.user-info,.account-info,.account-card,.creator-card,.profile-card'))continue;
+    const units=[unit.previousElementSibling,unit,unit.nextElementSibling];
+    const pair=(x,key)=>{
+     if(!x||mixed.has(x)||stale.has(x)||dated(x)||x.closest(excluded+','+outdated)||x.querySelector(excluded+','+outdated)||
+       x.children.length!==2||Array.from(x.childNodes).some(n=>n.nodeType===3&&n.data.trim()))return;
+     const [value,caption]=x.children;
+     if(!visible(value)||!visible(caption)||transparent(value)||transparent(caption)||
+       value.childElementCount||caption.childElementCount||text(caption)!==key)return;
+     return number(text(value),'fans');
+    };
+    if(pair(units[0],'关注数')!=null&&pair(units[2],'获赞与收藏')!=null)put(stats,'fans',pair(unit,'粉丝数'));
+   }
    for(let i=0;i<lines.length;i++){
-    if(lines[i]==='粉丝数'&&lines[i-2]==='关注数'&&groups[i]===groups[i-1]&&groups[i]===groups[i-2])put(stats,'fans',lines[i-1]);
+    if(!stale.has(groups[i])&&lines[i]==='粉丝数'&&lines[i-2]==='关注数'&&groups[i]===groups[i-1]&&groups[i]===groups[i-2])put(stats,'fans',lines[i-1]);
     const inline=lines[i].match(/^[\d.,万亿]+\s*关注数\s*([\d.,万亿]+)\s*粉丝数\s*[\d.,万亿]+\s*获赞与收藏$/);
     if(inline&&groups[i]?.closest('.creator-info,.user-info,.account-info,.account-card,.creator-card,.profile-card'))put(stats,'fans',inline[1]);
    }
@@ -269,7 +334,7 @@ function read({platform:p,name,advance=false,child=false,manualHome}){
  if(p==='douyin'&&location.pathname==='/creator-micro/data-center/operation'){
   delete stats.fans;
   for(const node of all('[class^=metricCard-]')){
-   if(node.closest(excluded)||!/^总粉丝量\s/.test(text(node)))continue;
+   if(node.closest(excluded)||dated(node)||stale.has(node)||mixed.has(node)||node.querySelector(outdated)||!/^总粉丝量\s/.test(text(node)))continue;
    const value=text(node).replace(/^总粉丝量\s*/,'').split(/\n/)[0].trim();
    put(stats,'fans',value);
    period=text(node.closest('[class*=dashboardCard-]')).match(/\d\d\.\d\d-\d\d\.\d\d/)?.[0];

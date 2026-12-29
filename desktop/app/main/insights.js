@@ -23,9 +23,12 @@ function diff(r,k,days,now){
  const samples=Object.values(r.points||{}).filter(p=>val(p[k])&&!p.approx?.[k]).map(p=>({v:p[k],t:Date.parse(p.times?.[k]||p.at)})).filter(p=>val(p.t)&&p.t<=now).sort((a,b)=>a.t-b.t);
  const end=samples.at(-1);if(!end||now-end.t>30*H)return null;
  const gap=p=>Math.abs(end.t-p.t-days*DAY);
- const start=samples.slice(0,-1).sort((a,b)=>gap(a)-gap(b))[0];
+ // A closer timestamp on a different Beijing date cannot displace the requested day.
+ const targetDate=r.kind==='mine'?day(end.t-days*DAY):null;
+ const start=samples.slice(0,-1)
+   .filter(p=>targetDate===null||day(p.t)===targetDate)
+   .sort((a,b)=>gap(a)-gap(b))[0];
  if(!start||gap(start)>(days===1?5:12)*H||end.v<start.v)return null;
- if(r.kind==='mine'&&day(start.t)!==day(end.t-days*DAY))return null;
  const delta=end.v-start.v,hours=(end.t-start.t)/H;
  return {delta,hours:+hours.toFixed(1),rate:Math.round(delta*24/hours),pct:start.v?Math.round(delta/start.v*100):null,from:start.t,to:end.t}
 }
