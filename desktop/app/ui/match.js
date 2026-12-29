@@ -31,16 +31,24 @@ function biliOverviewHeader(d,a){
 }
 // Build a view from one creator only. Keep public comparisons, cached fields,
 // reports, cumulative counters and daily account history separate.
+function comparable(point,key,dt){
+ if(!point||!!point.approx?.[key]||point.imported||point.simulated||point.demo)return false;
+ const source=Object.hasOwn(point,'sources')?point.sources?.[key]:point.source??point.method;
+ const time=Object.hasOwn(point,'times')?point.times?.[key]:point.at;
+ return source==='后台'&&![point.source,point.method].some(x=>['报表','模拟','原记录'].includes(x))&&
+    typeof time==='string'&&Number.isFinite(Date.parse(time))&&at(time).slice(0,10)===dt&&
+    Number.isSafeInteger(point[key])&&point[key]>=0;
+}
 function biliSnapshot(d,a){
  const {sl,wl,stats,fans,plays,likes,works,hint}=biliOverviewHeader(d,a);
  const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&at(s).slice(0,10)===s;
  const warnings=hint?[hint]:[],daily=[],rows=[],seen=new Set();
  for(const h of d.history||[]){
    if(h.accountId!==a.id||!validDay(h.day)||!finite(h.fans))continue;
-   daily.push(h.approx?.fans?{day:h.day}:{day:h.day,fans:h.fans});
+   daily.push(comparable(h,'fans',h.day)?{day:h.day,fans:h.fans}:{day:h.day});
  }
  const date=at(stats.at).slice(0,10);
- if(fans&&date&&!daily.some(h=>h.day===date))daily.push(fans.approx?{day:date}:{day:date,fans:fans.value});
+ if(fans&&date&&comparable(stats,'fans',date)&&!daily.some(h=>h.day===date))daily.push(fans.approx?{day:date}:{day:date,fans:fans.value});
  daily.sort((x,y)=>x.day.localeCompare(y.day));
  for(const [l,name] of [[sl,'账号'],[wl,'作品']]){
    if(l&&!l.ok)warnings.push(name+'最近一次更新'+(l.cancelled?'已停止':'未成功')+'，如有数据，显示的是历史记录。');
@@ -142,7 +150,7 @@ window.replicaData=async(box,route)=>{
     const live=a.stats||{},h=hs.find(x=>Number.isFinite(x[k]));
     // A partial Bilibili refresh can carry forward values with no original timestamp.
     const wholeSnapshot=!live.times&&!Array.isArray(live.measured);
-    const at=live.times?.[k]||(a.platform!=='bili'||wholeSnapshot||live.measured?.includes(k)?live.at:null);
+    const at=Object.hasOwn(live,'times')?live.times?.[k]:(wholeSnapshot||live.measured?.includes(k)?live.at:null);
     const dt=day(at);
     const fresh=Number.isFinite(live[k])&&inRange(dt,s)&&(!h||dt>=h.day);
     const src=fresh?live:h;
@@ -151,7 +159,7 @@ window.replicaData=async(box,route)=>{
     if(fresh&&(!r.at||dt>day(r.at)))r.at=at;
    }
    const last=hs[0],prev=hs[1];
-   if(Number.isFinite(last?.fans)&&Number.isFinite(prev?.fans)&&!last.approx?.fans&&!prev.approx?.fans&&Date.parse(last.day)-Date.parse(prev.day)===86400000){
+   if(a.platform!=='demo'&&comparable(last,'fans',last?.day)&&comparable(prev,'fans',prev?.day)&&hs[2]?.day!==prev.day&&Date.parse(last.day)-Date.parse(prev.day)===86400000){
     r.change=last.fans-prev.fans;r.compare=shortDay(last.day)+' 较 '+shortDay(prev.day);
    }
    return r;
@@ -164,7 +172,7 @@ window.replicaData=async(box,route)=>{
   const accounts=all.filter(a=>works||contains(a.name));
   const byId=new Map(accounts.map(a=>[a.id,a]));
   const mine=d.rows.filter(r=>r.kind==='mine'&&byId.has(r.owner)&&(!works||contains(r.title+' '+r.name))).map(r=>{
-   if(r.platform!=='bili'||!Array.isArray(r.measured))return r;
+   if(!Array.isArray(r.measured))return r;
    const item={...r,approx:{...r.approx}};
    for(const k of Object.keys(workKeys))if(!r.measured.includes(k)){delete item[k];delete item.approx[k]}
    return item;
@@ -239,6 +247,14 @@ window.replicaData=async(box,route)=>{
     if(biliAccounts.length!==1)return toast('请在账号筛选中选择一个 B 站账号');
     return showBiliReport(biliSnapshot(d,biliAccounts[0]));
   };
+  function showScope(){
+    const entries=Object.entries(names).filter(([key])=>key!=='demo').map(([key,name])=>{
+      const states=d.accounts.filter(a=>a.platform===key).map(a=>a.availability);
+      const labels=[...new Set(states)].map(state=>state+(states.length>1?' × '+states.filter(x=>x===state).length:''));
+      return div('mx-between',[txt(name),muted(labels.join(' · ')||'未配置')]);
+    });
+    modal('读取范围',div('mx-detail',[muted('按本机账号和读取入口列出。可用性须在本人后台核对，报表导入另计。'),...entries]));
+  }
   const showMore=()=>modal('更多操作',div('mx-range',[
     muted('当前未启用旧版开放接口。可通过本机账号更新数据，或在筛选中导入报表。'),
     ...(biliAccounts.length?[button('B 站本人概况','History',openBili)]:[]),
@@ -269,7 +285,7 @@ window.replicaData=async(box,route)=>{
   const fans=aggregate(current,'fans','个账号');
   const summary=works?'按发布日期筛选，数值为最近采集的累计值':dash?'按发布日期统计作品，账号取区间内最新数据':'每项取所选日期内最后一次有效记录';
   const toolbar=div('mx-head',[split(n('h2','',title),muted('本机账号'+(last?'　更新于 '+shortDay(day(last))+' '+stamp(last).slice(-8,-3):''))),
-   split(...(biliAccounts.length===1&&all.length===1?[button('B 站概况','History',openBili)]:[]),button('导出','ArrowUpFromLine',exp),button(busy?s.progress+' · 停止':'更新数据','RefreshCw',()=>action(),'mx-primary'),button('更多','Ellipsis',showMore))]);
+   split(...(biliAccounts.length===1&&all.length===1?[button('B 站概况','History',openBili)]:[]),button('读取范围','Eye',showScope),button('导出','ArrowUpFromLine',exp),button(busy?s.progress+' · 停止':'更新数据','RefreshCw',()=>action(),'mx-primary'),button('更多','Ellipsis',showMore))]);
   const picker=div('mx-tools',[split(pick('选择平台',s.platform,pList,v=>change({platform:v,owner:'',sort:''})),
     pick('选择账号',s.owner,[['','全部账号'],...d.accounts.filter(a=>!s.platform||a.platform===s.platform).map(a=>[a.id,a.name+' · '+names[a.platform]])],v=>change({owner:v})),
     button(s.kw||'筛选','ListFilter',filter,s.kw?'mx-ink':''),!dash&&Object.keys(keys).length?button('字段','SlidersHorizontal',fields):null),
@@ -312,10 +328,26 @@ window.replicaData=async(box,route)=>{
   function info(r){
    const metrics=workKeys;
    const detail=Object.entries(metrics).filter(([k])=>r[k]!=null);
-   modal('作品详情',div('mx-detail',[n('h3','',compact(r.title)),muted((names[r.platform]||'')+' · '+r.name+'　'+(r.time||'发布时间未知')),muted('采集于 '+stamp(r.at)),
+   modal('作品详情',div('mx-detail',[n('h3','',compact(r.title)),muted((names[r.platform]||'')+' · '+r.name+'　'+(r.time||'发布时间未知')),muted((r.method==='报表'?'报表导入':r.method==='后台'?'后台采集记录':r.method==='原记录'?'历史缓存':'来源未标注')+' · '+stamp(r.at)),
     div('mx-values',detail.map(([k,v])=>div('mx-stack',[muted(v),n('strong','',val(r,k))]))),
     r.url?button('打开原文','ArrowUpRight',()=>rpc('center.open',{url:r.url})):null,
-    ...Object.entries(r.points||{}).sort(([a],[b])=>b.localeCompare(a)).map(([dt,x])=>txt(dt+'　'+detail.filter(([k])=>x[k]!=null).map(([k,v])=>v+' '+val(x,k)).join('　')))]))
+    ...Object.entries(r.daily||{}).filter(([,x])=>x.source==='后台').map(([dt,x])=>txt(dt+' 当日　'+Object.keys(metrics).filter(k=>Number.isFinite(x[k])).map(k=>metrics[k]+' '+val(x,k)).join('　')+' · 读取于 '+stamp(x.at))),
+    ...Object.entries(r.points||{}).sort(([a],[b])=>b.localeCompare(a)).map(([dt,x])=>txt(dt+'　'+detail.filter(([k])=>x[k]!=null).map(([k,v])=>v+' '+val(x,k)+'（'+(x.sources?.[k]||'来源未标注')+'）').join('　')))]))
+  }
+  async function previewAccount(a,output){
+   output.textContent='正在核对所选账号，未写入历史…';
+   try{
+    const r=await rpc('center.ownerPreview',{id:a.id,platform:a.platform});
+    if(!r.ok){
+     const why={overlay:'页面被登录或验证提示遮挡','identity-unknown':'页面可见，但无法确认本人身份',
+      'page-unavailable':'页面未加载完成或读取中断','fans-missing':'未确认当前粉丝总数','works-missing':'未确认当前笔记总数',
+      identity:'本人身份不唯一或已变化',select:'请重新选择账号',unsupported:'该平台缺少本人统计口径',missing:'页面未给出可确认的数据',login:'请核对登录状态',gate:'请先完成登录或验证',verification:'请在本人后台完成验证',busy:'正在切换账号或有其他任务'};
+     output.textContent=(why[r.reason]||'未能确认本人数据')+'，未更新历史';return;
+    }
+    const labels={fans:'粉丝总量',works:'作品数',plays:'累计播放',reads:'累计阅读',likes:'累计获赞',reportedNet30:'平台近30天净增'};
+    const data=Object.entries(labels).filter(([k])=>Number.isFinite(r.stats[k])).map(([k,v])=>v+' '+(r.stats.approx?.[k]?'约 ':'')+r.stats[k]);
+    output.textContent='本次预检 · '+stamp(r.at)+' · '+(data.join('，')||'所列指标缺失')+'。仅显示已识别字段，未写入历史。';
+   }catch{output.textContent='预检中断，未更新历史'}
   }
   function biliOneTime(a){
    const field=n('input','xr-input',null,{type:'text',inputmode:'numeric',maxlength:'23',autocomplete:'off',placeholder:'本人的 B 站公开 UID','aria-label':'本人的 B 站公开 UID'});
@@ -333,12 +365,14 @@ window.replicaData=async(box,route)=>{
    return div('mx-detail',[muted('“主站”是导航文字。请从自己的 B 站个人空间核实公开 UID。'),field,check,status]);
   }
   function accountInfo(a){
-   modal('账号详情',div('mx-detail',[accountName(a),muted('最近采集 '+stamp(a.at)),a.note?txt(a.note):null,
+   const output=muted('本次仅核对后台数据，不更新历史');
+   modal('账号详情',div('mx-detail',[accountName(a),muted('本机记录 '+stamp(a.at)),muted('近 30 天粉丝净增 '+sign(a.net30)+' · 截至 '+date(0)),a.note?txt(a.note):null,
     ...Object.entries(keys).filter(([k])=>a[k]!=null).map(([k,v])=>div('mx-between',[txt(v),muted(a.daysByKey[k]||''),n('strong','',val(a,k))])),
-    ...a.hs.map(h=>muted(h.day+'　'+Object.entries(keys).filter(([k])=>h[k]!=null).map(([k,v])=>v+' '+val(h,k)).join('　'))),
-    a.checkBiliOnce?biliOneTime(a):a.platform==='bili'?biliReadOnly(a):null,
+    ...a.hs.map(h=>muted(h.day+'　'+(h.fans!=null&&!comparable(h,'fans',h.day)?'历史粉丝快照（不作增量比较）　':'')+Object.entries(keys).filter(([k])=>h[k]!=null).map(([k,v])=>v+' '+val(h,k)).join('　'))),
+    a.legacyConflict?muted('这条旧记录只有导航名，身份冲突仍保留。请对照原始绑定资料，或由本人在官方个人空间核实公开 UID 后申请人工核对。这里不会恢复登录或重新绑定。'):
+    a.checkBiliOnce?biliOneTime(a):a.platform==='bili'?biliReadOnly(a):a.manualPreview?split(button('只读预检','Eye',()=>previewAccount(a,output)),output):a.platform==='qy'?muted('企微客户数不计作粉丝，暂不支持本人统计'):a.platform!=='demo'?muted('请核对登录、账号身份和本人读取支持情况'):null,
     a.platform==='bili'?button('B 站本人概况','History',()=>showBiliReport(biliSnapshot(d,a))):null,
-    split(button('查看作品','FileText',()=>{DY.closeModal();openView('works',{platform:a.platform,owner:a.id,kw:''})}),a.supported?button('更新账号','RefreshCw',()=>{DY.closeModal();return action(a.id)}):null)]))
+    split(button('查看作品','FileText',()=>{DY.closeModal();openView('works',{platform:a.platform,owner:a.id,kw:''})}),a.supported&&!a.legacyConflict?button('更新账号','RefreshCw',()=>{DY.closeModal();return action(a.id)}):null)]))
   }
   const empty=(msg)=>div('mx-empty',[muted(msg),button('重置筛选','Undo2',()=>{duration(30);change({kw:'',owner:'',platform:''})}),button('查看采集记录','History',()=>goCenter('settings'))]);
   const sorted=(list,k,desc=true)=>list.slice().sort((a,b)=>a[k]==null?b[k]==null?0:1:b[k]==null?-1:(b[k]-a[k])*(desc?1:-1));
@@ -371,6 +405,13 @@ window.replicaData=async(box,route)=>{
    ]));
    const foot=div('mx-health',[split(ico('UsersRound'),txt('粉丝合计'),n('b','',fans.value),muted(fans.scope),btn('全部账号',()=>openView('accounts',{sort:'fans'}),'mx-link')),missing.length?button(missing.length+' 个账号暂无数据','CircleAlert',()=>modal('暂无数据的账号',div('mx-detail',[...missing.map(accountName),button('查看账号','UsersRound',()=>{DY.closeModal();openView('accounts')})])),'mx-warn'):null]);
    root.append(foot);
+   const exact=current.filter(a=>Number.isSafeInteger(a.net30));
+   const change30=n('table','mx-changes',[
+     n('thead','',n('tr','',['账号','区间内最新粉丝','记录日','两日快照净增','平台近 30 天净增'].map(v=>n('th','',v)))),
+     n('tbody','',current.map(a=>n('tr','',[n('td','',accountName(a)),n('td','',val(a,'fans')),n('td','',a.daysByKey.fans||'—'),n('td','',delta(a.net30)),n('td','',a.reportedNet30==null?'—':'平台明示 '+sign(a.reportedNet30))])))
+   ]);
+   root.append(wrap('近 30 天粉丝净增',muted('快照可比 '+exact.length+' / '+current.length+' 个账号，平台明示 '+current.filter(a=>a.reportedNet30!=null).length+' 个'),
+    div('mx-stack',[muted('按北京时间 '+date(30)+' 与 '+date(0)+' 两日精确记录比较。缺任一端、重复或约数显示横线。平台列单列今日读取的近 30 天净增，截止时间以平台为准。'),div('mx-tablebox',change30)])));
    drawDash(accounts,mine,available,history);return
   }
   const visualDefault=works?'playN':'fans';
@@ -393,7 +434,7 @@ window.replicaData=async(box,route)=>{
     n('td','',works?workTitle(r):btn(accountName(r),()=>accountInfo(r),'mx-who')),
     ...s.visible.map(k=>n('td',k===s.sort?'mx-selected':'',[txt(val(r,k)),!works&&r.daysByKey[k]&&r.daysByKey[k]!==day(r.at)?muted(shortDay(r.daysByKey[k])+' 记录'):null],{title:!works?r.daysByKey[k]||'':keys[k]})),
     trend?n('td','',delta(r.change),{title:r.compare||'需要区间内连续两天的粉丝数'}):null,
-    n('td','',split(btn('详情',()=>works?info(r):accountInfo(r),'mx-link'),!works&&r.supported?btn(ico('RefreshCw',14),()=>action(r.id),'mx-link'):null))
+    n('td','',split(btn('详情',()=>works?info(r):accountInfo(r),'mx-link'),!works&&r.supported&&!r.legacyConflict?btn(ico('RefreshCw',14),()=>action(r.id),'mx-link'):null))
    ])))],{style:'min-width:'+(335+94*(s.visible.length+(trend?1:0)))+'px;--cols:'+(s.visible.length+(trend?1:0))});
   const pager=split(button('上一页','ChevronLeft',()=>change({page:Math.max(1,s.page-1)})),txt(s.page+' / '+max),button('下一页','ChevronRight',()=>change({page:Math.min(max,s.page+1)})),pick('每页数量',s.size,[10,20,50,100].map(x=>[x,x+' 条/页']),v=>change({size:+v})));
   const reset=btn('恢复常用列',()=>{delete s.columns[fk];s.fieldKey=null;s.sort='';paint()},'mx-link');
@@ -407,25 +448,47 @@ window.replicaData=async(box,route)=>{
   const labels={fans:'粉丝',playN:'播放/阅读数',commentN:'评论数',likeN:'点赞数',saveN:'收藏数',shareN:'转发数',expose:'曝光数'};
   const dates=[];
   for(let t=Math.max(Date.parse(s.from),Date.parse(s.to)-89*86400000);t<=Date.parse(s.to);t+=86400000)dates.push(new Date(t).toISOString().slice(0,10));
-  const days=dates.slice(-90),toMap=new Map(d.history.map(h=>[h.accountId+'|'+h.day,h]));
-  const diffs=(day,k)=>{
-    const prev=new Date(Date.parse(day)-86400000).toISOString().slice(0,10);
-    const records=isAccount?mine:available;
-    const values=k==='fans'?accounts.map(a=>[toMap.get(a.id+'|'+day),toMap.get(a.id+'|'+prev)]):records.map(a=>[a.points?.[day],a.points?.[prev]]);
-    return sum(values.map(([end,start])=>{
-     const field=k==='playN'&&end?.playN==null&&start?.playN==null?'reads':k;
-     if(end?.approx?.[field]||start?.approx?.[field])return null;
-    return Number.isFinite(end?.[field])&&Number.isFinite(start?.[field])?end[field]-start[field]:null;
-    }));
+  const days=dates.slice(-90),toMap=new Map();
+  for(const h of d.history){
+   const id=h.accountId+'|'+h.day;
+   toMap.set(id,toMap.has(id)?null:h);
+  }
+  const works=isAccount?mine:available;
+  const fields=['playN','reads','likeN','commentN','saveN','shareN'];
+  const directDays=[];
+  for(const dt of [...days].reverse()){
+   const values=works.filter(r=>r.platform!=='demo'&&r.method==='后台'&&r.daily?.[dt]?.source==='后台').map(r=>r.daily[dt]);
+   if(!values.length)continue;
+   directDays.push(n('tr','',[n('td','',dt),...fields.map(k=>{
+    const seen=values.map(x=>x[k]).filter(Number.isSafeInteger);
+    return n('td','',[txt(number(sum(seen))),muted('　'+seen.length+'/'+works.length)]);
+   })]));
+  }
+  const directTable=n('table','mx-changes',[n('thead','',n('tr','',['日期','播放','阅读','点赞','评论','收藏','分享'].map(x=>n('th','',x)))),n('tbody','',directDays)]);
+  root.append(wrap('每日作品数据',muted('平台按日提供 · 各列显示覆盖数'),
+   directDays.length?div('mx-tablebox',directTable):muted('未取得带日期的当日数据。累计播放、阅读和互动不计入本表。')));
+  const diffs=(dt,k)=>{
+   const prev=new Date(Date.parse(dt)-86400000).toISOString().slice(0,10);
+   const records=k==='fans'?accounts:isAccount?mine:available;
+   const values=[];
+   for(const r of records){
+    const point=key=>k==='fans'?toMap.get(r.id+'|'+key):r.points?.[key];
+    const end=point(dt),start=point(prev);
+    if(!end||!start||r.platform==='demo')continue;
+    if(k==='likeN'&&r.platform==='sohu'&&(!start.sohuOwnerLike||!end.sohuOwnerLike||[r,start,end].some(v=>/公开|首赞/.test(v.evidence?.likeN||''))))continue;
+    const field=k==='playN'&&end.playN==null&&start.playN==null?'reads':k;
+    if(comparable(end,field,dt)&&comparable(start,field,prev))values.push(end[field]-start[field]);
+   }
+   return {value:sum(values),count:values.length,total:records.length};
   };
   const metrics=Object.keys(labels).filter(k=>isAccount||k!=='fans');
   if(!metrics.includes(s.metric))s.metric=metrics[0];
   const series=Object.fromEntries(metrics.map(k=>[k,days.map(day=>diffs(day,k))]));
-  const daysWithValues=days.map((date,i)=>({date,i})).filter(({i})=>metrics.some(k=>Number.isFinite(series[k][i]))).reverse();
+  const daysWithValues=days.map((date,i)=>({date,i})).filter(({i})=>metrics.some(k=>Number.isFinite(series[k][i].value))).reverse();
   const dims=div('mx-seg',['账号维度','作品维度'].map((t,i)=>btn(i?'区间发布作品':'所有作品',()=>{s.dim=t;paint()},s.dim===t?'on':'')));
-  const rows=daysWithValues.map(({date,i})=>n('tr','',[n('td','',date),...metrics.map(k=>n('td','',delta(series[k][i]))) ]));
+  const rows=daysWithValues.map(({date,i})=>n('tr','',[n('td','',date),...metrics.map(k=>n('td','',[delta(series[k][i].value),muted('　'+series[k][i].count+'/'+series[k][i].total)])) ]));
   const list=n('table','mx-changes',[n('thead','',n('tr','',[n('th','','日期'),...metrics.map(k=>n('th','',labels[k]))])),n('tbody','',rows)]);
-  root.append(wrap('每日变化',dims,div('mx-stack',[muted(('仅计算相邻两天都有记录的变化，横线表示无法比较')+'。最多展示最近 90 天。'),rows.length?div('mx-tablebox',list):muted('尚无可比的日期，隔天再更新一次即可比较。')])));
+  root.append(wrap('每日变化',dims,div('mx-stack',[muted('仅比较北京时间相邻两天的精确快照，属于采集时点差值，不代表平台整日新增。每格标出可比数 / 所选记录数。作品排除导入和来源不明值。最多展示最近 90 天。'),rows.length?div('mx-tablebox',list):muted('尚无可比的日期，隔天再更新一次即可比较。')])));
  }
  await update();
 };

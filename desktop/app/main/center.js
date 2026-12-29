@@ -70,6 +70,29 @@ function ownVideo(source,link){
  const match=String(link||'').match(/^https:\/\/(?:(?:www|m)\.)?bilibili\.com\/(?:zh-Hans\/)?video\/(BV[\da-zA-Z]{10}|av[1-9]\d{0,17})\/?(?:[?#].*)?$/i);
  return match?'https://www.bilibili.com/video/'+match[1]:'';
 }
+// Older Sohu imports conflated public likes with owner metrics. Source evidence
+// was only stored on the latest row, so an unmarked older point is ambiguous.
+function publicLike(r){
+ return /公开|首赞/.test(String(r.evidence?.likeN||''))||r.sources?.likeN==='公开';
+}
+function ownerMetrics(r){
+ if(r.kind!=='mine'||r.platform!=='sohu')return r;
+ const clean={...r,points:{...r.points}};
+ for(const [date,p] of Object.entries(clean.points)){
+  if(p.likeN==null)continue;
+  const source=p.sources?.likeN??p.source??p.method;
+  if(!publicLike(p)&&(source==='报表'||source==='后台'&&p.sohuOwnerLike===true))continue;
+  const q={...p,sources:{...p.sources},times:{...p.times},approx:{...p.approx}};
+  delete q.likeN;delete q.sources.likeN;delete q.times.likeN;delete q.approx.likeN;
+  clean.points[date]=q;
+ }
+ if(publicLike(r)||r.likeN!=null&&r.method!=='报表'&&!r.sohuOwnerLike){
+  delete clean.likeN;
+  clean.measured=(r.measured||[]).filter(k=>k!=='likeN');
+  for(const k of ['evidence','approx']){clean[k]={...r[k]};delete clean[k].likeN}
+ }
+ return clean;
+}
 function prepare(d,source,raw,at=clock()){
  const byId=new Map(d.rows.map(r=>[r.id,r])),seen=new Set(),alias=new Map();
  const isOwnBili=source.kind==='mine'&&source.platform==='bili';
@@ -85,24 +108,45 @@ function prepare(d,source,raw,at=clock()){
    const title=trim(line.title,260),cleaned=o.cleanUrl(line.url),url=ownVideo(source,cleaned)||cleaned,time=mediaTime(line.time);
    if(!title||(!url&&(source.kind!=='mine'||isOwnBili&&!time)))continue;
    const vals=measurements(line);
+   const ownSohu=source.kind==='mine'&&source.platform==='sohu';
+   if(ownSohu&&publicLike(line))delete vals.likeN;
    const fp=fingerprint({title,time}),other=alias.get(fp);
    const stable=url&&!/\/(?:manage|content|list|home|creator|index)\/?$/.test(url)&&new URL(url).pathname!=='/'?url:null;
    let id=hash(stable?[source.kind,source.owner,source.platform,stable].join('|'):fp);
    if(canonical.has(url))id=canonical.get(url).id;
    else if(other&&!isOwnBili&&(!url||!other.url))id=other.id;
    if(seen.has(id))continue;seen.add(id);
-   const old=byId.get(id);if(!old)added++;
+   const prior=byId.get(id),old=prior&&ownSohu?ownerMetrics(prior):prior;if(!old)added++;
    const points={...old?.points};
    if(!source.archive&&!source.local&&!source.digest&&Object.keys(vals).length){
      const prev=points[stamp]||{},times={...prev.times};
      for(const key of keys)if(Number.isFinite(prev[key])&&!times[key])times[key]=prev.at;
-     for(const key of Object.keys(vals))times[key]=at;
-     points[stamp]={...prev,...vals,at,times};
+     const sources={...prev.sources};
+     for(const key of Object.keys(vals)){
+       times[key]=at;
+       sources[key]=source.kind==='mine'?(source.platform==='demo'?'模拟':source.method):'公开';
+     }
+     points[stamp]={...prev,...vals,at,times,sources};
+     if(ownSohu&&vals.likeN!=null)points[stamp].sohuOwnerLike=source.method==='后台';
    }
-   const approx={...(source.local?{}:old?.approx)},evidence={...(source.local?{}:old?.evidence)};for(const k of Object.keys(vals)){delete approx[k];delete evidence[k];if(line.approx?.[k])approx[k]=trim(line.approx[k],24);if(line.evidence?.[k])evidence[k]=trim(line.evidence[k],50)}
+   const approx={...(source.local?{}:old?.approx)},evidence={...(source.local?{}:old?.evidence)};for(const k of Object.keys(vals)){delete approx[k];delete evidence[k];if(line.approx?.[k]||/[万亿wWkK]/.test(String(line[k])))approx[k]=trim(line.approx?.[k]||line[k],24);if(line.evidence?.[k])evidence[k]=trim(line.evidence[k],50)}
    if(points[stamp]&&Object.keys(vals).length)points[stamp].approx=Object.fromEntries(Object.entries(approx).filter(([k])=>points[stamp][k]!=null));
    const trace=require('./peer-radar').likeTrace(old,source,vals,approx,at);
    const row={...(source.local?{}:old),...source,...vals,...(trace?{likeTrace:trace}:{}),...(line.issue?{issue:line.issue}:{}),...(line.position!=null?{position:line.position,pinned:!!line.pinned,dateText:line.dateText||old?.dateText||''}:{}),...(line.profile?{profile:line.profile}:{}),...(source.local?{originMethod:line.method,originAt:line.at,archive:!!line.archive}:{}),approx,evidence,measured:Object.keys(vals),sourceName:source.kind==='query'?d.queries.find(q=>q.id===source.owner)?.keyword:source.kind==='peer'?d.peers.find(q=>q.id===source.owner)?.name:undefined,id,visibility:line.visibility||old?.visibility,format:line.format||old?.format,minutes:source.platform==='podcast'?num(line.minutes,'minutes')??old?.minutes:null,title,url:url||old?.url||'',author:trim(line.author,64)||old?.author||'',time:time||old?.time||'',at,first:old?.first||at,points};
+   if(ownSohu&&vals.likeN!=null)row.sohuOwnerLike=source.method==='后台';
+   if(source.kind==='mine'&&source.method==='后台'&&source.platform!=='demo'&&line.daily){
+    const daily={...old?.daily};
+    for(const [dt,values] of Object.entries(line.daily)){
+     if(!/^20\d\d-\d\d-\d\d$/.test(dt)||!Number.isFinite(Date.parse(dt))||new Date(dt).toISOString().slice(0,10)!==dt||dt>stamp||time&&dt<time.slice(0,10))continue;
+     const valid={};
+     for(const key of ['playN','reads','likeN','commentN','saveN','shareN']){
+      if(ownSohu&&key==='likeN'&&(publicLike(line)||publicLike(values||{})))continue;
+      if(Number.isSafeInteger(values?.[key])&&values[key]>=0)valid[key]=values[key];
+     }
+     if(Object.keys(valid).length)daily[dt]={...valid,at,source:'后台'};
+    }
+    row.daily=Object.fromEntries(Object.entries(daily).sort(([a],[b])=>b.localeCompare(a)).slice(0,90));
+   }
    byId.set(id,row);alias.set(fp,row);
  }
  if(!seen.size)throw Error('未识别有效作品，已保留历史');
@@ -146,18 +190,22 @@ function storeStats(a,raw){
  const prev=a.stats,now=clock(),values=measurements(raw,['fans','likes','works','plays','reads','income']);
  if(!Object.keys(values).length)throw Error('后台没有返回可用的账号指标');
  const times={...prev?.times};
- if(a.platform==='bili')for(const k of ['fans','likes','works','plays','reads','income']){
-   if(prev?.[k]!=null&&!times[k])times[k]=prev.at||'unknown';
+ for(const k of ['fans','likes','works','plays','reads','income']){
+   if(prev?.[k]!=null&&!times[k])times[k]=!prev.times&&(!prev.measured||prev.measured.includes(k))&&prev.at||'unknown';
  }
  const s={...prev,...values,at:now,measured:Object.keys(values),times:{...times,...Object.fromEntries(Object.keys(values).map(k=>[k,now]))}};
+ s.sources={...prev?.sources};
+ for(const key of Object.keys(values))s.sources[key]=a.platform==='demo'?'模拟':'后台';
  s.approx={...prev?.approx};
  for(const k of Object.keys(values)){
-   if(raw.approx?.[k])s.approx[k]=trim(raw.approx[k],24);
+   if(raw.approx?.[k]||/[万亿wWkK]/.test(String(raw[k])))s.approx[k]=trim(raw.approx?.[k]||raw[k],24);
    else delete s.approx[k];
  }
+ delete s.reportedNet30;
+ if(a.platform!=='demo'&&Number.isSafeInteger(raw.reportedNet30))s.reportedNet30={value:raw.reportedNet30,at:now,source:'后台'};
  if(values.fans!=null)s.fanPeriod=raw.fanPeriod||'';
  const history=store.db.statsHistory;
- try{a.stats=s;hist.record(a.id,{...values,approx:s.approx,fanPeriod:s.fanPeriod});return s}catch(e){a.stats=prev;store.db.statsHistory=history;throw e}
+ try{a.stats=s;hist.record(a.id,{...values,source:a.platform==='demo'?'模拟':'后台',approx:s.approx,fanPeriod:s.fanPeriod});return s}catch(e){a.stats=prev;store.db.statsHistory=history;throw e}
 }
 let current=null;
 async function guarded(label,fn){
@@ -238,6 +286,46 @@ async function ensureFree(a){
  if(process.versions.electron){
   const {webContents,session}=require('electron'),part=session.fromPartition('persist:acct-'+a.id);
   if(webContents.getAllWebContents().some(w=>!w.isDestroyed()&&w.session===part&&(w.isLoadingMainFrame()||/\/(login|signin|passport|auth|captcha)(?:[./?#]|$)/i.test(w.getURL()))))throw Error('账号页正在切换或验证');
+ }
+}
+async function ownerPreview(p){
+ if(!p||Object.keys(p).length!==2||!Object.hasOwn(p,'platform')||!Object.hasOwn(p,'id')||typeof p.id!=='string'||typeof p.platform!=='string')return {ok:false,reason:'select'};
+ const a=store.db.accounts.find(x=>x.id===p.id&&x.platform===p.platform);
+ if(!a||!ownerReady(a))return {ok:false,reason:'identity'};
+ if(!o.sites[a.platform]?.[1]&&!o.manualOnly?.has(a.platform))return {ok:false,reason:'unsupported'};
+ const before=biliAccountState(a),check=()=>{
+  if(account(p.id)!==a||!ownerReady(a)||before!==biliAccountState(a))throw Error('账号身份已变化');
+ };
+ try{
+  await ensureFree(a);check();
+  if(a.platform==='bili'){
+   const r=await biliPreview({id:p.id});await ensureFree(a);check();
+   if(!r.ok)return r;
+   if(!r.stats||!Object.keys(r.stats).some(k=>k!=='approx'))return {ok:false,reason:'missing'};
+   return {ok:true,stats:r.stats,scope:'preview',at:clock()};
+  }
+  return await guarded('只读核对本人后台',async c=>{
+   const safe=()=>{
+    check();
+    if(c.abort.signal.aborted||fs.existsSync(marker)||official.progress?.()||watchLib.busy?.(store.db,Date.now()))throw Error('正在进行其他任务');
+   };
+   safe();
+   const raw=await o.browse({account:a,preview:true,mode:'stats',signal:c.abort.signal});
+   await ensureFree(a);safe();
+   const stats=measurements(raw,['fans','works','plays','reads','likes']),approx={};
+   for(const k of Object.keys(stats))if(raw.approx?.[k])approx[k]=true;
+   if(Number.isSafeInteger(raw.reportedNet30))stats.reportedNet30=raw.reportedNet30;
+   return Object.keys(stats).length?{ok:true,scope:'preview',stats:{...stats,approx},at:clock()}:{ok:false,reason:'missing'};
+  });
+ }catch(e){
+  const s=String(e.message||'');
+  // Never pass page content, exception text or arbitrary upstream keys to the renderer.
+  if(['identity-unknown','page-unavailable','fans-missing','works-missing','missing'].includes(e.ownerReason))return {ok:false,reason:e.ownerReason};
+  const reason=/遮罩/.test(s)?'overlay':/切换|正在|已停止|占用/.test(s)?'busy':
+   /身份变化|身份冲突|昵称与所选账号不一致/.test(s)?'identity':
+   /登录|验证/.test(s)?'gate':/超时|连接中断/.test(s)?'page-unavailable':
+   /指标|未取得/.test(s)?'missing':/身份|昵称|账号/.test(s)?'identity':'unconfirmed';
+  return {ok:false,reason};
  }
 }
 function biliAccountState(a){
@@ -360,11 +448,12 @@ async function one(job,signal,commit){
  if(job.kind==='mine'){
    const a=account(job.id);if(a.loginState!=='ok')throw Error('需重新登录');
   const identity=()=>biliAccountState(a);
-  const before=a.platform==='bili'?identity():null;
-  if(before!==null){
-    await ensureFree(a);
-    if(signal.aborted||account(job.id)!==a||!ownerReady(a)||before!==identity())throw Error('账号已变化或已停止');
-  }
+  if(a.loginRequired||a.provisional||a.identityMismatch||a.identityUnverified)throw Error('本人账号待核实，请先确认登录');
+  if(!ownerReady(a))throw Error('本人账号不唯一或状态异常');
+  const selected=identity();
+  await ensureFree(a);
+  if(signal.aborted||account(job.id)!==a||!ownerReady(a)||selected!==identity())throw Error('账号已变化或已停止');
+  const before=a.platform==='bili'?selected:null;
   // Pin a visible creator ID across statistics, works and future refreshes.
   // Never rebind the account or duplicate the clear-text ID in the report.
   const previousKey=a.biliReadIdentity;
@@ -377,8 +466,9 @@ async function one(job,signal,commit){
   };
   const raw=await o.browse({account:a,mode:job.mode,limit:data().settings.limit,signal,confirmOwner:before===null?undefined:confirmOwner});
    if(signal.aborted)throw Error('已停止');
-  if(before!==null)await ensureFree(a);
-  if(signal.aborted||account(job.id)!==a||before!==null&&(!ownerReady(a)||before!==identity()))throw Error('账号已变化，请重新采集');
+  await ensureFree(a);
+  if(signal.aborted)throw Error('已停止');
+  if(account(job.id)!==a||!ownerReady(a)||selected!==identity())throw Error('账号已变化，请重新采集');
   if(before!==null&&!confirmed)throw Error('B 站未确认账号身份，已保留原数据');
   const bind=before!==null&&!!observedKey&&!previousKey;
   if(bind)a.biliReadIdentity=observedKey;
@@ -453,6 +543,7 @@ function jobs(p,allowEmpty=false){
    if(p.id&&p.id!==a.id||p.batch&&!p.batch.includes(a.id))continue;
    // Existing daily schedules must not silently activate a newly supported
    // account. Only a manual, ID-confirmed refresh enables scheduled reads.
+   if(p.kind==='daily'&&a.platform==='netease')continue; // Manual only until the route is confirmed on site.
    if(p.kind==='daily'&&a.platform==='bili'&&!a.biliReadIdentity)continue;
    if(!o.sites[a.platform]?.[1]){if(p.id)throw Error('该账号暂不支持读取后台');continue}
    for(const mode of ['stats','works'])if(!p.mode||p.mode===mode)out.push({id:a.id,kind:'mine',mode,name:(a.name||a.platform)+(mode==='stats'?' · 统计':' · 作品')});
@@ -464,6 +555,7 @@ function jobs(p,allowEmpty=false){
 }
 
 async function run(p={},single=false){
+ if(single&&p.kind==='mine'&&(typeof p.id!=='string'||! /^[\w-]{1,80}$/.test(p.id)))throw Error('请选择一个有效账号');
  return guarded('准备采集',async c=>{
   const blocked=new Set(),start=Date.now(),q=jobs(p);c.total=q.length;
   let last;
@@ -550,17 +642,36 @@ function displayRows(rows,held=pendingBili(rows)){
    const url=ownVideo(r,r.url);
    if(url&&known.get(r.owner+'|'+url)!==r)return false;
    return !placeholder(r)||!confirmed.has(key(r));
- });
+ }).map(ownerMetrics);
 }
 
 function eligibleRadar(d){
  const active=new Set([...d.peers,...d.queries].map(x=>x.id));
  return ['douyin','xhs','sph'].flatMap(site=>eligible(site,d.rows.filter(x=>x.platform===site&&active.has(x.owner)&&['peer','query'].includes(x.kind))));
 }
-function accountSummary(){return store.db.accounts.map(a=>({id:a.id,name:a.name,platform:a.platform,checkBiliOnce:canCheckBili(a),supported:!!o.sites[a.platform]?.[1],login:a.loginState==='ok',stats:a.stats,worksAt:a.worksAt}))}
+function accountSummary(){
+ return store.db.accounts.map(a=>{
+  const supported=!!o.sites[a.platform]?.[1],previewOnly=!!o.manualOnly?.has(a.platform);
+  const login=a.loginState==='ok'&&!a.loginRequired;
+  const checkBiliOnce=canCheckBili(a),manualPreview=(supported||previewOnly)&&ownerReady(a);
+  // A locked legacy row gets instructions only, never an exception to ownerReady.
+  const legacyConflict=a.platform==='bili'&&a.identityMismatch&&a.loginState==='unknown'&&
+   !a.provisional&&!a.hidden&&!a.deleted&&String(a.name||'').trim()==='主站'&&!String(a.loginNickname||'').trim()&&
+   !a.biliReadIdentity&&[a.uid,a.platformUid].every(x=>x==null||x==='');
+  const availability=legacyConflict?'身份冲突，需核对原始资料':!supported&&!previewOnly?'暂不支持':!login?'待登录':checkBiliOnce?'仅本人核对':
+    !manualPreview?'身份待确认':supported?'可手动更新':'仅预览';
+  return {id:a.id,name:a.name,platform:a.platform,...(legacyConflict?{legacyConflict:true}:{}),checkBiliOnce,manualPreview,supported,login,availability,stats:a.stats,worksAt:a.worksAt};
+ });
+}
 function mineSnapshot(){
  const d=data(),accounts=accountSummary(),names=new Map(accounts.map(a=>[a.id,a.name]));
  const own=d.rows.filter(r=>r.kind==='mine'),held=pendingBili(own);
+ for(const a of accounts){
+  if(a.platform==='demo'||!hist.delta)continue;
+  a.net30=hist.delta([],a.id,30).fans;
+  const net=a.stats?.reportedNet30;
+  if(net?.source==='后台'&&net.at===a.stats.at&&Number.isFinite(Date.parse(net.at))&&day(net.at)===day(clock())&&Number.isSafeInteger(net.value))a.reportedNet30=net.value;
+ }
  const counts=new Map();for(const x of held)counts.set(x.owner,(counts.get(x.owner)||0)+1);
  for(const a of accounts)if(counts.has(a.id))a.biliPending=counts.get(a.id);
  const rows=displayRows(own,held).map(r=>({...r,name:names.get(r.owner)||r.sourceName||'历史来源'}));
@@ -630,7 +741,12 @@ function computation(type,opts={}){
  const sites=Object.fromEntries(Object.entries(o.sites).map(([k,s])=>[k,s[0]]));
  const meta=type==='export'?{accounts,history,sites,logs:d.logs}:{
    accounts:accounts.map(({id,name,platform})=>({id,name,platform})),sites,
-   history:history.map(({accountId,day,fans,approx})=>({accountId,day,fans,approx})),
+   history:history.map(h=>({
+     accountId:h.accountId,day:h.day,fans:h.fans,at:h.at,approx:h.approx,
+     times:{fans:Object.hasOwn(h,'times')?h.times?.fans:h.at},
+     sources:{fans:Object.hasOwn(h,'sources')?h.sources?.fans:h.source??h.method},
+     method:h.method,source:h.source,simulated:!!h.simulated,demo:!!h.demo,imported:!!h.imported
+   })),
    logs:d.logs.filter(l=>l.kind==='mine').map(({id,kind,mode,ok,error})=>({id,kind,mode,ok,error}))
  };
  const rows=()=>{
@@ -757,6 +873,7 @@ const api={
  'center.watch':p=>watch.configure(p.enabled),
  'center.pulse':()=>({progress:progress(),watch:watch.status(),last:data().logs[0]?.at}),
  'center.mine':mineSnapshot,'center.get':viewSnapshot,'center.progress':progress,'center.stop':()=>{current?.abort.abort();return true},
+ 'center.ownerPreview':ownerPreview,
  'center.biliPreview':p=>biliPreview(p),
  'center.checkBiliOnce':checkBiliOnce,
  'center.run':p=>run({kind:p.kind,id:p.id,mode:p.mode,batch:Array.isArray(p.batch)?p.batch:null}),'center.manage':manage,'center.settings':settings,

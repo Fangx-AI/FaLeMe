@@ -12,10 +12,7 @@ function dayKey(d) {
   return y + '-' + m + '-' + dd;
 }
 
-function ownerIsBili(id) {
-  return !!id && db.accounts?.some(a => a.id===id && a.platform==='bili');
-}
-function biliDay(ago=0) {
+function chinaDay(ago=0) {
   return new Date(Date.now()+28800000-ago*86400000).toISOString().slice(0,10);
 }
 function historyList() {
@@ -26,12 +23,18 @@ function historyList() {
 // 同一天同一账号只留一条（当天多次抓取以最后一次为准）
 function record(accountId,data) {
   if(!accountId)return;
-  const prev=historyList(),day=ownerIsBili(accountId)?biliDay():dayKey(),at=new Date().toISOString();
+  const prev=historyList(),day=chinaDay(),at=new Date().toISOString();
   const changes={};
   for(const key of ['fans','likes','works','reads','plays','income'])if(Number.isFinite(data?.[key]))changes[key]=data[key];
   if(!Object.keys(changes).length)return;
   const i=prev.findIndex(x=>x.accountId===accountId&&x.day===day),list=prev.slice();
-  const approx={...list[i]?.approx};
+  const approx={...list[i]?.approx},times={...list[i]?.times},sources={...list[i]?.sources};
+  for(const key of Object.keys(changes)){
+    times[key]=at;
+    sources[key]=data.source||'来源未标注';
+  }
+  changes.times=times;
+  changes.sources=sources;
   for(const k of Object.keys(changes)){
     if(data.approx?.[k])approx[k]=data.approx[k];
     else delete approx[k];
@@ -45,33 +48,29 @@ function record(accountId,data) {
 
 function series(accountId, days) {
   const n = Math.max(1, Math.min(365, Number(days) || 30));
-  const since = Date.now() - n * 86400000;
-  const list = historyList()
-    .filter((x) => (!accountId || x.accountId === accountId) && new Date(x.day + 'T00:00:00').getTime() >= since)
-    .sort((a, b) => String(a.day).localeCompare(String(b.day)));
-  return list;
+  const start=chinaDay(Math.trunc(n)-1),end=chinaDay();
+  return historyList().filter(x=>(!accountId||x.accountId===accountId)&&x.day>=start&&x.day<=end)
+    .sort((a,b)=>String(a.day).localeCompare(String(b.day)));
 }
 
-function delta(list, accountId, days) {
-  if(ownerIsBili(accountId)){
-    const n=Math.max(1,Math.min(365,Math.trunc(Number(days)||30)));
-    const all=historyList().filter(h=>h.accountId===accountId);
-    const on=day=>all.filter(h=>h.day===day);
-    const first=on(biliDay(n)),last=on(biliDay());
-    const difference=k=>first.length===1&&last.length===1&&[first[0],last[0]].every(
-      r=>Number.isSafeInteger(r[k])&&r[k]>=0&&!r.approx?.[k]
-    )?last[0][k]-first[0][k]:null;
-    return {fans:difference('fans'),likes:difference('likes'),plays:difference('plays'),days:list.length};
-  }
-  if (!list.length) return { fans: 0, likes: 0, plays: 0, days: 0 };
-  const first = list[0];
-  const last = list[list.length - 1];
-  return {
-    fans: last.fans==null||first.fans==null?null:last.fans-first.fans,
-    likes: last.likes==null||first.likes==null?null:last.likes-first.likes,
-    plays: last.plays==null||first.plays==null?null:last.plays-first.plays,
-    days: list.length,
+// An interval of N days needs two distinct endpoints N days apart.
+// The display list holds only N dates. Look up the extra baseline separately.
+function delta(list,accountId,days){
+  const n=Math.max(1,Math.min(365,Math.trunc(Number(days)||30)));
+  const start=chinaDay(n),end=chinaDay();
+  const all=historyList().filter(h=>h.accountId===accountId);
+  const on=day=>all.filter(h=>h.day===day);
+  const first=on(start),last=on(end);
+  const valid=(r,k)=>{
+    const source=Object.hasOwn(r,'sources')?r.sources?.[k]:r.source??r.method;
+    const at=Object.hasOwn(r,'times')?r.times?.[k]:r.at;
+    return (source==='后台'&&!['模拟','报表','原记录'].includes(r.method)&&!['模拟','报表','原记录'].includes(r.source))&&!r.imported&&!r.simulated&&!r.demo&&
+      (typeof at==='string'&&Number.isFinite(Date.parse(at))&&new Date(Date.parse(at)+28800000).toISOString().slice(0,10)===r.day)&&
+      Number.isSafeInteger(r[k])&&r[k]>=0&&!r.approx?.[k];
   };
+  const difference=k=>first.length===1&&last.length===1&&[first[0],last[0]].every(r=>valid(r,k))
+    ?last[0][k]-first[0][k]:null;
+  return {fans:difference('fans'),likes:difference('likes'),plays:difference('plays'),days:list.length};
 }
 
 function weekStart() {
@@ -100,7 +99,7 @@ function weekly() {
       fans: a.stats?.fans ?? null,
       likes: a.stats?.likes ?? null,
       works: a.stats?.works ?? null,
-      ...(a.platform==='bili'?{approx:{...a.stats?.approx}}:{}),
+      approx:{...a.stats?.approx},
       delta14: d,
       points: hist.length,
       at: (a.stats && a.stats.at) || a.statsAt || null,
