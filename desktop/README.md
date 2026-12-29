@@ -14,6 +14,13 @@ This directory contains the Windows desktop source, platform adapters and offlin
 node desktop/tests/xhs-home-identity.cjs
 node desktop/tests/xhs-recovery.cjs
 node desktop/tests/xhs-recovery.cjs --layouts
+node desktop/tests/bili-once-ui.cjs
+node desktop/tests/bili-once.cjs
+node desktop/tests/bili-preview.cjs
+node desktop/tests/bili-profile.cjs
+node desktop/tests/bili-works.cjs
+node desktop/tests/bili-visibility.cjs
+node desktop/tests/bili-update.cjs
 ```
 
 ## 原版 1.1.0 的快照验证
@@ -101,3 +108,7 @@ node tests/reschedule17.cjs
 完整回归还需把 `LEGACYAPP` 指向只读的 `1.1.0-preview.3` 旧版 `app/` 目录，再执行 `node verify-build.cjs --test --serial`。仓库不含旧版对照样本。没有该样本时仍可运行排期测试和本文开头的四条检查。
 
 本次快照的 24 组基础回归和 24 组专项使用虚拟数据。真实平台登录、话题服务、上传、公开发布、消息和回执仍需单独验证。
+
+### B 站本人数据
+
+在账号数据里选择单个账号，打开详情并点“只读预览”。只有导航名的账号可在符合条件时用本人确认的 UID 单次预览，不会绑定。账号和作品分别手动更新，概况列出各自采集时间、有效字段数和本批排行范围。未取得的值保持为空。身份不一致、切换中或需要验证时停止。测试使用离线页面和内存存储，未验证真实登录、页面或平台返回。

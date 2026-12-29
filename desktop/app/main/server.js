@@ -352,6 +352,7 @@ try { reconciled=receipts.history.sync(); }
 catch(e) { appendLog({level:'error',msg:'图文防重记录核对失败：'+e.message}); }
 if(reconciled)save(true);
 const readMediaIndex = require('./media-index').mediaIndex(UPLOAD_DIR,imageSize);
+require('./center').setOwnerCheck?.(a=>accountIsListed(a)&&accountIsKept(a));
 const api = {
   ...require('./center').api,
   ...workflows.createWorkflows({db,save,nextId,mediaGateForDraft,platforms,accountIsKept,assertPublishPace,articlePublish}),
@@ -1209,7 +1210,7 @@ const api = {
   'stats.history'(p) {
     const o = p || {};
     const list = history.series(o.accountId, o.days || 30);
-    return { list, delta: o.accountId ? history.delta(list) : null };
+    return { list, delta: o.accountId ? history.delta(list,o.accountId,o.days||30) : null };
   },
   'report.weekly'() { return history.weekly(); },
   'report.export'() {

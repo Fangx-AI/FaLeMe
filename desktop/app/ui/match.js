@@ -2,12 +2,71 @@
 (()=>{
 const states={},names={douyin:'抖音',xhs:'小红书',kuaishou:'快手',sph:'微信视频号',bili:'哔哩哔哩',wechat:'微信公众号',toutiao:'头条号',baijiahao:'百家号',zhihu:'知乎',weibo:'微博',om:'企鹅号',sohu:'搜狐号',qy:'企微',jianshu:'简书号',yiche:'易车号',netease:'网易号',dayu:'大鱼号',yidian:'一点号',xueqiu:'雪球号',demo:'本地演练'};
 const accountKeys={fans:'粉丝总数',plays:'播放量',reads:'阅读量',likes:'获赞',works:'作品数',income:'收益'};
-const workKeys={playN:'播放',likeN:'点赞',commentN:'评论',shareN:'分享',saveN:'收藏',gained:'吸粉量',reads:'阅读',finish:'完播率',recommendUsers:'推荐人数',recommend:'推荐量',heart:'喜欢',ctr:'封面点击率',seconds:'人均观看秒数',bullet:'弹幕',expose:'曝光',income:'收益'};
+const workKeys={playN:'播放',likeN:'点赞',commentN:'评论',shareN:'分享',saveN:'收藏',gained:'吸粉量',reads:'阅读',finish:'完播率',recommendUsers:'推荐人数',recommend:'推荐量',heart:'喜欢',ctr:'封面点击率',seconds:'人均观看秒数',bullet:'弹幕',coin:'投币',expose:'曝光',income:'收益'};
 const date=n=>new Date(Date.now()+28800000-n*86400000).toISOString().slice(0,10);
 const fmt=n=>n==null?'—':String(n);
 const stamp=t=>t?new Date(t).toLocaleString('zh-CN',{hour12:false}).replaceAll('/','-'):'—';
 const sum=xs=>{const vs=xs.filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0):null};
 const inRange=(iso,s)=>!!iso&&iso.slice(0,10)>=s.from&&iso.slice(0,10)<=s.to;
+// An old login error can also mean that the page did not identify the owner.
+function biliIdentityIssue(l){
+ return l&&!l.ok&&!l.cancelled&&/login|登录|身份|昵称/i.test(l.error||'');
+}
+const finite=n=>Number.isSafeInteger(n)&&n>=0;
+const at=t=>t&&Number.isFinite(Date.parse(t))?new Date(Date.parse(t)+28800000).toISOString().slice(0,16).replace('T',' '):'';
+function biliOverviewHeader(d,a){
+ if(a?.platform!=='bili'||!a.id)throw Error('请选择一个 B 站账号');
+ const log=m=>(d.logs||[]).find(l=>l.mode===m&&l.id===a.id);
+ const sl=log('stats'),wl=log('works');
+ const stats=a.stats||{};
+ const item=k=>stats.measured?.includes(k)&&stats.times?.[k]===stats.at&&at(stats.at)&&finite(stats[k])?
+   {value:stats[k],approx:!!stats.approx?.[k]}:null;
+ const fans=item('fans'),plays=item('plays'),likes=item('likes'),works=item('works');
+ const reasons=[];
+ if(String(a.name||'').trim()==='主站')reasons.push('「主站」是导航文字，不能凭它确认本人身份。');
+ if(!a.login||[sl,wl].some(biliIdentityIssue))reasons.push('本机记录无法确认当前登录状态。');
+ if(!fans&&!plays&&!likes&&!works)reasons.push('概况暂无可显示的本人账号指标，空白不代表零。');
+ const hint=reasons.length?reasons.join('')+'在账号详情中核对本人资料后预览。预览仅供核对，不保存，也不并入历史。':'';
+ return {sl,wl,stats,fans,plays,likes,works,hint};
+}
+// Build a view from one creator only. Keep public comparisons, cached fields,
+// reports, cumulative counters and daily account history separate.
+function biliSnapshot(d,a){
+ const {sl,wl,stats,fans,plays,likes,works,hint}=biliOverviewHeader(d,a);
+ const validDay=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&at(s).slice(0,10)===s;
+ const warnings=hint?[hint]:[],daily=[],rows=[],seen=new Set();
+ for(const h of d.history||[]){
+   if(h.accountId!==a.id||!validDay(h.day)||!finite(h.fans))continue;
+   daily.push(h.approx?.fans?{day:h.day}:{day:h.day,fans:h.fans});
+ }
+ const date=at(stats.at).slice(0,10);
+ if(fans&&date&&!daily.some(h=>h.day===date))daily.push(fans.approx?{day:date}:{day:date,fans:fans.value});
+ daily.sort((x,y)=>x.day.localeCompare(y.day));
+ for(const [l,name] of [[sl,'账号'],[wl,'作品']]){
+   if(l&&!l.ok)warnings.push(name+'最近一次更新'+(l.cancelled?'已停止':'未成功')+'，如有数据，显示的是历史记录。');
+   if(l?.ok&&['部分读取','仅收录标题'].includes(l.quality))warnings.push(name+'数据本次未读全，缺失指标保留空白。');
+ }
+ let cached=0;
+ for(const r of d.rows||[]){
+   if(r.kind!=='mine'||r.platform!=='bili'||r.owner!==a.id||r.method!=='后台'||!r.id||seen.has(r.id))continue;
+   seen.add(r.id);
+   if(!at(a.worksAt)||r.at!==a.worksAt){cached++;continue}
+   const today=at(r.at).slice(0,10),point=r.points?.[today];
+   const record={title:String(r.title||'未命名作品').slice(0,260),time:validDay(r.time?.slice(0,10))?r.time.slice(0,10):'',approx:{}};
+   for(const k of ['playN','likeN','commentN','shareN','saveN','coin','bullet']){
+     if(!r.measured?.includes(k)||!finite(r[k])||point?.times?.[k]!==r.at||point[k]!==r[k])continue;
+     record[k]=r[k];
+     if(point.approx?.[k]||r.approx?.[k])record.approx[k]=true;
+   }
+   rows.push(record);
+ }
+ if(cached)warnings.push('另有 '+cached+' 条旧作品记录，未计入本批。');
+ if(a.biliPending)warnings.push('有 '+a.biliPending+' 条同名、时间重合的无链接记录留待核对。');
+ const covered=rows.filter(r=>finite(r.playN)).length;
+ const expected=wl?.ok&&finite(wl.expected)?wl.expected:null;
+ if(expected!=null&&expected>rows.length)warnings.push('后台显示 '+expected+' 条，本批收录 '+rows.length+' 条。');
+ return {daily,rows,warnings,native:{fans,plays,likes,works,covered,expected,stat:at(stats.at),work:at(a.worksAt)}};
+}
 window.replicaData=async(box,route)=>{
  const {el,rpc,glyph,toast,modal,openTab}=window.DY,dash=route==='dash',works=route==='works';
  const n=(tag,c,ch,props={})=>el(tag,{class:c,...props},typeof ch==='number'?String(ch):ch);
@@ -80,12 +139,16 @@ window.replicaData=async(box,route)=>{
    const hs=history.filter(h=>h.accountId===a.id).sort((x,y)=>y.day.localeCompare(x.day));
    const r={...a,at:hs[0]?.at,hs,daysByKey:{},approx:{}};
    for(const k of Object.keys(accountKeys)){
-    const live=a.stats||{},dt=day(live.times?.[k]||live.at),h=hs.find(x=>Number.isFinite(x[k]));
+    const live=a.stats||{},h=hs.find(x=>Number.isFinite(x[k]));
+    // A partial Bilibili refresh can carry forward values with no original timestamp.
+    const wholeSnapshot=!live.times&&!Array.isArray(live.measured);
+    const at=live.times?.[k]||(a.platform!=='bili'||wholeSnapshot||live.measured?.includes(k)?live.at:null);
+    const dt=day(at);
     const fresh=Number.isFinite(live[k])&&inRange(dt,s)&&(!h||dt>=h.day);
     const src=fresh?live:h;
     r[k]=src?.[k];r.approx[k]=src?.approx?.[k];
     r.daysByKey[k]=fresh?dt:h?.day;
-    if(fresh&&(!r.at||dt>day(r.at)))r.at=live.times?.[k]||live.at;
+    if(fresh&&(!r.at||dt>day(r.at)))r.at=at;
    }
    const last=hs[0],prev=hs[1];
    if(Number.isFinite(last?.fans)&&Number.isFinite(prev?.fans)&&!last.approx?.fans&&!prev.approx?.fans&&Date.parse(last.day)-Date.parse(prev.day)===86400000){
@@ -100,8 +163,14 @@ window.replicaData=async(box,route)=>{
   const contains=t=>String(t||'').toLowerCase().includes(s.kw.toLowerCase());
   const accounts=all.filter(a=>works||contains(a.name));
   const byId=new Map(accounts.map(a=>[a.id,a]));
-  const mine=d.rows.filter(r=>r.kind==='mine'&&byId.has(r.owner)&&(!works||contains(r.title+' '+r.name)));
+  const mine=d.rows.filter(r=>r.kind==='mine'&&byId.has(r.owner)&&(!works||contains(r.title+' '+r.name))).map(r=>{
+   if(r.platform!=='bili'||!Array.isArray(r.measured))return r;
+   const item={...r,approx:{...r.approx}};
+   for(const k of Object.keys(workKeys))if(!r.measured.includes(k)){delete item[k];delete item.approx[k]}
+   return item;
+ });
   const available=mine.filter(r=>inRange(r.time,s));
+  const undated=works||dash?mine.filter(r=>r.platform==='bili'&&!r.time).length:0;
   const history=d.history.filter(h=>byId.has(h.accountId)&&inRange(h.day,s));
   const current=snapshots(accounts,history);
   const data=works?available:current;
@@ -119,7 +188,7 @@ window.replicaData=async(box,route)=>{
   });
   const workGaps=dash||works?gaps('works'):[];
   const issues=works?workGaps:[...workGaps,...gaps('stats')];
-  const workCount=!available.length&&(!accounts.length||workGaps.length)?'—':number(available.length);
+  const workCount=!available.length&&(!accounts.length||workGaps.length||undated)?'—':number(available.length);
   const sites=Object.entries(names).filter(([k])=>d.accounts.some(a=>a.platform===k));
   const pList=[['','全部平台'],...sites];
   const last=[...(!works?current:[]),...(dash||works?available:[])].map(x=>x.at).filter(Boolean).sort().at(-1);
@@ -131,18 +200,62 @@ window.replicaData=async(box,route)=>{
     const p={filtered:true,ids:available.map(x=>x.id),report:works?'works':dash?'dash':'accounts',accounts:accounts.map(a=>a.id),from:s.from,to:s.to};
     const r=await rpc('center.export',p);toast('已保存 '+r.filename);await rpc('center.folder')
   };
+  const biliFields={playN:'播放',likeN:'赞',commentN:'评论',saveN:'收藏',shareN:'分享',coin:'投币',bullet:'弹幕'};
+  const biliValue=(v,approx)=>finite(v)?(approx?'约 ':'')+v.toLocaleString('zh-CN'):'未取得';
+  function describeBatch(rows,expected){
+    const fields=Object.entries(biliFields);
+    const total=finite(expected)?expected:'未知';
+    const count=rows.reduce((sum,r)=>sum+fields.filter(([k])=>finite(r[k])).length,0);
+    return [txt('本批 '+rows.length+' 条稿件，后台总数 '+total+'，有效指标 '+count+' / '+rows.length*fields.length),
+      muted(fields.map(([k,label])=>label+' '+rows.filter(r=>finite(r[k])).length+' 条').join(' · '))];
+  }
+  function showBiliReport({rows,warnings,native:v}){
+    const ranking=rows.filter(r=>finite(r.playN)).sort((a,b)=>b.playN-a.playN);
+    modal('B 站本人概况',div('mx-detail',[
+      ...warnings.map(w=>muted(w)),
+      muted('账号采集 '+stamp(v.stat)+' · 稿件采集 '+stamp(v.work)),
+      txt([['粉丝',v.fans],['播放',v.plays],['获赞',v.likes],['作品',v.works]].map(([k,x])=>k+' '+biliValue(x?.value,x?.approx)).join('　')),
+      ...describeBatch(rows,v.expected),
+      muted('播放排行仅含本批有播放数的 '+ranking.length+' 条，约数按显示值排序。'),
+      ...ranking.slice(0,10).map((r,i)=>div('mx-between',[txt((i+1)+' '+r.title),txt(biliValue(r.playN,r.approx.playN))]))
+    ]));
+  }
+  function biliReadOnly(a){
+    const result=div('mx-detail',[]);
+    const preview=button('只读预览','Search',async()=>{
+      preview.disabled=true;
+      result.replaceChildren(muted('正在核对本人资料和稿件…'));
+      try{
+        const r=await rpc('center.biliPreview',{id:a.id});
+        if(!r.ok){result.replaceChildren(muted(({login:'请先登录。',verification:'请在原窗口完成验证。',busy:'账号正在使用，请稍后再试。'})[r.reason]||'未能核对本人数据，已停止。'));return}
+        result.replaceChildren(txt('仅预览，不写入历史。粉丝 '+biliValue(r.stats?.fans,r.stats?.approx?.fans)),
+          ...describeBatch(r.rows||[],r.coverage?.expected),muted(r.coverage?.complete?'已核对稿件总数和末页。':'未确认完整覆盖。'));
+      }catch{result.replaceChildren(muted('预览中断，未保存。'))}finally{preview.disabled=false}
+    });
+    return div('mx-detail',[preview,result]);
+  }
+  const biliAccounts=all.filter(a=>a.platform==='bili');
+  const openBili=()=>{
+    if(biliAccounts.length!==1)return toast('请在账号筛选中选择一个 B 站账号');
+    return showBiliReport(biliSnapshot(d,biliAccounts[0]));
+  };
   const showMore=()=>modal('更多操作',div('mx-range',[
     muted('当前未启用旧版开放接口。可通过本机账号更新数据，或在筛选中导入报表。'),
+    ...(biliAccounts.length?[button('B 站本人概况','History',openBili)]:[]),
     button('连接 AI','Sparkles',()=>{DY.closeModal();openTab('connect')}),
     button('旧版看板','History',()=>{DY.closeModal();openTab('olddash')}),
     button('采集记录','List',()=>{DY.closeModal();goCenter('settings')})
   ]));
   s.columns??={};
   const fk=[route,'local',s.platform,Object.keys(keys).join(',')].join('/');
-  if(s.fieldKey!==fk){
+  const biliWorks=works&&(s.platform==='bili'||(accounts.length>0&&accounts.every(a=>a.platform==='bili')));
+  if(s.fieldKey!==fk||s.biliWorks!==biliWorks){
     s.fieldKey=fk;
+    s.biliWorks=biliWorks;
     if(!Object.hasOwn(keys,s.sort))s.sort='';
-    s.visible=s.columns[fk]||(works?['playN','reads','likeN','commentN','saveN','shareN']:Object.keys(keys)).filter(k=>k in keys&&data.some(x=>x[k]!=null)).slice(0,works?6:5);
+    // Keep the Bilibili defaults stable even when the first paint has no rows.
+    s.visible=s.columns[fk]||(biliWorks?['playN','likeN','commentN','bullet','coin','saveN','shareN']:
+      (works?['playN','reads','likeN','commentN','saveN','shareN']:Object.keys(keys)).filter(k=>k in keys&&data.some(x=>x[k]!=null)).slice(0,works?6:5));
     if(!s.visible.length)s.visible=Object.keys(keys).slice(0,5);if(s.sort&&!s.visible.includes(s.sort))s.visible=[s.sort,...s.visible.slice(0,5)]
   }
   const cal=button([7,30].some(active)?'自定义':shortDay(s.from)+' – '+shortDay(s.to),'CalendarDays',range);
@@ -156,12 +269,19 @@ window.replicaData=async(box,route)=>{
   const fans=aggregate(current,'fans','个账号');
   const summary=works?'按发布日期筛选，数值为最近采集的累计值':dash?'按发布日期统计作品，账号取区间内最新数据':'每项取所选日期内最后一次有效记录';
   const toolbar=div('mx-head',[split(n('h2','',title),muted('本机账号'+(last?'　更新于 '+shortDay(day(last))+' '+stamp(last).slice(-8,-3):''))),
-   split(button('导出','ArrowUpFromLine',exp),button(busy?s.progress+' · 停止':'更新数据','RefreshCw',()=>action(),'mx-primary'),button('更多','Ellipsis',showMore))]);
+   split(...(biliAccounts.length===1&&all.length===1?[button('B 站概况','History',openBili)]:[]),button('导出','ArrowUpFromLine',exp),button(busy?s.progress+' · 停止':'更新数据','RefreshCw',()=>action(),'mx-primary'),button('更多','Ellipsis',showMore))]);
   const picker=div('mx-tools',[split(pick('选择平台',s.platform,pList,v=>change({platform:v,owner:'',sort:''})),
     pick('选择账号',s.owner,[['','全部账号'],...d.accounts.filter(a=>!s.platform||a.platform===s.platform).map(a=>[a.id,a.name+' · '+names[a.platform]])],v=>change({owner:v})),
     button(s.kw||'筛选','ListFilter',filter,s.kw?'mx-ink':''),!dash&&Object.keys(keys).length?button('字段','SlidersHorizontal',fields):null),
     split(div('mx-seg',[7,30].map(v=>btn('近 '+v+' 天',()=>duration(v),active(v)?'on':''))),cal)]);
   root.replaceChildren(toolbar,picker);
+  if(all.length===1&&accounts.length===1&&biliAccounts[0]?.id){
+    const {hint}=biliOverviewHeader(d,biliAccounts[0]);
+    if(hint)root.append(div('mx-health',txt(hint)));
+  }
+  const pending=accounts.reduce((sum,a)=>sum+(a.biliPending||0),0);
+  if((dash||works)&&pending)root.append(div('mx-health',txt('有 '+number(pending)+' 条无链接的 B 站记录与已知稿件同名且时间重合，暂不重复计入，原记录已保留待核对。')));
+  if(undated)root.append(div('mx-health',txt('有 '+number(undated)+' 条 B 站作品缺少发布日期，未计入所选时段。')));
   const accountName=a=>split(badge(a.platform),div('mx-stack',[caption(a.name),muted(names[a.platform]||a.platform)]));
   if(issues.length){
     const affected=new Set(issues.map(x=>x.a.id)).size;
@@ -172,7 +292,8 @@ window.replicaData=async(box,route)=>{
     const note=failed.length?(failed.some(x=>x.at)?'采集失败，已保留历史数据':'采集失败，查看原因'):'部分数据未取得';
     const detail=()=>modal('采集情况',div('mx-detail',[
       ...issues.map(({a,mode,issue,at,log})=>div('mx-stack',[
-        accountName(a),txt((mode==='works'?'作品':'账号')+' · '+issue+(log?.error?' · '+log.error:'')),
+        accountName(a),txt((mode==='works'?'作品':'账号')+' · '+issue+(a.platform==='bili'&&biliIdentityIssue(log)?
+          ' · 上次未能确认本人身份，当前登录状态请以 B 站创作中心为准':log?.error?' · '+log.error:'')),
         muted((log?.at?'最近尝试 '+stamp(log.at)+'　':'')+(at?'最近有效记录 '+stamp(at):'暂无有效记录'))
       ])),
       button('查看采集记录','History',()=>{DY.closeModal();goCenter('settings')})
@@ -196,10 +317,27 @@ window.replicaData=async(box,route)=>{
     r.url?button('打开原文','ArrowUpRight',()=>rpc('center.open',{url:r.url})):null,
     ...Object.entries(r.points||{}).sort(([a],[b])=>b.localeCompare(a)).map(([dt,x])=>txt(dt+'　'+detail.filter(([k])=>x[k]!=null).map(([k,v])=>v+' '+val(x,k)).join('　')))]))
   }
+  function biliOneTime(a){
+   const field=n('input','xr-input',null,{type:'text',inputmode:'numeric',maxlength:'23',autocomplete:'off',placeholder:'本人的 B 站公开 UID','aria-label':'本人的 B 站公开 UID'});
+   const status=muted('仅在本次比对创作中心首页与视频稿件页，不保存 UID 或预览结果。');
+   const check=button('确认是本人并预览','Eye',async()=>{
+    const uid=String(field.value||'').trim();field.value='';
+    if(!/^[1-9]\d{0,22}$/.test(uid)){status.textContent='请输入正确的公开 UID。';return}
+    check.disabled=true;status.textContent='正在核对两个页面的本人资料…';
+    try{
+     const r=await rpc('center.checkBiliOnce',{id:a.id,uid,confirmed:true});
+     if(!r.ok){status.textContent=({busy:'账号正在使用，请稍后再试。',login:'请先核对原窗口登录状态。',verification:'页面要求本人验证。'})[r.reason]||'未能在两页核对同一 UID 和作品，未保存。';return}
+     status.textContent='本次预览 · 粉丝 '+(r.stats.approx?.fans?'约 ':'')+r.stats.fans+' · 读到 '+r.count+' 条稿件'+(r.complete?'':'（覆盖未确认）')+'。未保存或绑定账号。';
+    }catch{status.textContent='核对中断，未保存。'}finally{check.disabled=false}
+   });
+   return div('mx-detail',[muted('“主站”是导航文字。请从自己的 B 站个人空间核实公开 UID。'),field,check,status]);
+  }
   function accountInfo(a){
    modal('账号详情',div('mx-detail',[accountName(a),muted('最近采集 '+stamp(a.at)),a.note?txt(a.note):null,
     ...Object.entries(keys).filter(([k])=>a[k]!=null).map(([k,v])=>div('mx-between',[txt(v),muted(a.daysByKey[k]||''),n('strong','',val(a,k))])),
     ...a.hs.map(h=>muted(h.day+'　'+Object.entries(keys).filter(([k])=>h[k]!=null).map(([k,v])=>v+' '+val(h,k)).join('　'))),
+    a.checkBiliOnce?biliOneTime(a):a.platform==='bili'?biliReadOnly(a):null,
+    a.platform==='bili'?button('B 站本人概况','History',()=>showBiliReport(biliSnapshot(d,a))):null,
     split(button('查看作品','FileText',()=>{DY.closeModal();openView('works',{platform:a.platform,owner:a.id,kw:''})}),a.supported?button('更新账号','RefreshCw',()=>{DY.closeModal();return action(a.id)}):null)]))
   }
   const empty=(msg)=>div('mx-empty',[muted(msg),button('重置筛选','Undo2',()=>{duration(30);change({kw:'',owner:'',platform:''})}),button('查看采集记录','History',()=>goCenter('settings'))]);
@@ -276,7 +414,8 @@ window.replicaData=async(box,route)=>{
     const values=k==='fans'?accounts.map(a=>[toMap.get(a.id+'|'+day),toMap.get(a.id+'|'+prev)]):records.map(a=>[a.points?.[day],a.points?.[prev]]);
     return sum(values.map(([end,start])=>{
      const field=k==='playN'&&end?.playN==null&&start?.playN==null?'reads':k;
-     return Number.isFinite(end?.[field])&&Number.isFinite(start?.[field])?end[field]-start[field]:null;
+     if(end?.approx?.[field]||start?.approx?.[field])return null;
+    return Number.isFinite(end?.[field])&&Number.isFinite(start?.[field])?end[field]-start[field]:null;
     }));
   };
   const metrics=Object.keys(labels).filter(k=>isAccount||k!=='fans');

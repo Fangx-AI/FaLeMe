@@ -1,7 +1,7 @@
 'use strict';
 const path=require('path');
-const cols={title:'作品标题',url:'作品链接',time:'发布时间',playN:'播放量',reads:'阅读量',expose:'曝光量',likeN:'点赞',commentN:'评论',saveN:'收藏',shareN:'分享',finish:'完播率(%)',gained:'吸粉量',income:'收益',recommendUsers:'推荐人数',recommend:'推荐量',heart:'喜欢',ctr:'封面点击率(%)',seconds:'人均观看时长(秒)',bullet:'弹幕'};
-const aliases={title:['标题','文章标题','内容','视频标题','笔记标题','作品名称','作品','稿件标题','视频名称'],time:['发布日期','时间','发文时间','日期','上传时间'],url:['文章链接','链接','视频链接','作品地址','笔记链接'],playN:['播放','播放次数','观看量','视频播放量'],reads:['阅读','浏览量','阅读次数','图文阅读量'],expose:['曝光','展现量','展示量'],recommendUsers:['推荐人数'],recommend:['推荐量'],heart:['喜欢数'],ctr:['封面点击率'],seconds:['人均观看时长'],bullet:['弹幕数'],likeN:['赞同','点赞量','点赞数','赞','获赞','获赞数'],commentN:['评论数','评论量'],saveN:['收藏量','收藏数'],shareN:['转发','转发量','分享量','分享数','转发数'],gained:['新增粉丝','涨粉量','吸粉量'],finish:['完播率','视频完播率'],income:['总收益','累计收益','收益(元)']};
+const cols={title:'作品标题',url:'作品链接',time:'发布时间',playN:'播放量',reads:'阅读量',expose:'曝光量',likeN:'点赞',commentN:'评论',saveN:'收藏',shareN:'分享',finish:'完播率(%)',gained:'吸粉量',income:'收益',recommendUsers:'推荐人数',recommend:'推荐量',heart:'喜欢',ctr:'封面点击率(%)',seconds:'人均观看时长(秒)',bullet:'弹幕',coin:'投币'};
+const aliases={title:['标题','文章标题','内容','视频标题','笔记标题','作品名称','作品','稿件标题','视频名称'],time:['发布日期','时间','发文时间','日期','上传时间'],url:['文章链接','链接','视频链接','作品地址','笔记链接'],playN:['播放','播放次数','观看量','视频播放量'],reads:['阅读','浏览量','阅读次数','图文阅读量'],expose:['曝光','展现量','展示量'],recommendUsers:['推荐人数'],recommend:['推荐量'],heart:['喜欢数'],ctr:['封面点击率'],seconds:['人均观看时长'],bullet:['弹幕数','弹幕量'],coin:['投币数','投币量','硬币数'],likeN:['赞同','点赞量','点赞数','赞','获赞','获赞数'],commentN:['评论数','评论量'],saveN:['收藏量','收藏数'],shareN:['转发','转发量','分享量','分享数','转发数'],gained:['新增粉丝','涨粉量','吸粉量'],finish:['完播率','视频完播率'],income:['总收益','累计收益','收益(元)']};
 function csv(s){
  const rows=[];let q=false,r=[],t='';const sep=s.split(/\r?\n/)[0].includes('\t')?'\t':',';
  for(let i=0;i<=s.length;i++){let c=s[i]??'\n';

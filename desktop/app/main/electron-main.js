@@ -753,6 +753,95 @@ const PROFILE_SCRIPT = `(() => {
         if (nick) { name = nick; confident = true; avatar = nearestPic(box); }
       }
     }
+    // The generic counter heuristic strips trailing digits. Bilibili nicknames can end in digits.
+    if (location.origin === 'https://member.bilibili.com') {
+      if (!onCard || window !== window.top) return { name: '', confident: false };
+      const cards = '.user-info,.user-card,.account-info,.account-card,.up-info,.up-card,.creator-info,.creator-card,.profile-card,.user-panel,.header-user,.header-avatar,.userInfo,.userCard,.home-user-info,.home-user,.userinfo,[aria-label="当前账号"],[aria-label="我的账号"]';
+      const fields = '.user-name,.user_name,.username,.userName,.nick-name,.nickname,.nickName,.account-name,.up-name,.creator-name,.user-info-name,.user-info__name';
+      // Same content boundaries as the serialized account reader in bili-profile.
+      const content = '[data-owner="other"],nav,[role="navigation"],aside,[class*="activity" i],[class*="latest" i],[class*="recent" i],' +
+        'article,.article-card,.video-card,.archive-card,.archive-item,.video-item,.article-item,' +
+        '.article-list_wrap,.article-list,.archive-list,.video-list,.manuscript-list,.work-list,' +
+        '[class*="article-card" i],[class*="video-card" i],[class*="archive-card" i],' +
+        '[class*="article-item" i],[class*="video-item" i],[class*="archive-item" i],' +
+        '.meta-title,.video-title,.article-title,.archive-title,.ad,.ads,.hot-list,.carousel,' +
+        '[class*="work-item" i],[class*="manuscript-item" i],[class*="message" i],[class*="msg" i],' +
+        '[class*="notice" i],[class*="inbox" i],[class*="comment" i],[class*="recommend" i],' +
+        '[class*="suggest" i],[class*="rank" i],[class*="promo" i],[class*="advert" i],[class*="banner" i],' +
+        '[class*="peer-" i],[class*="other-user" i],[class*="fans-list" i],[class*="follow-list" i],' +
+        '[aria-label*="推荐"],[aria-label*="消息"],[aria-label*="私信"]';
+      const excluded = content + ',[hidden],[aria-hidden="true"],[aria-busy="true"],[role="tooltip"],[role="listitem"],' +
+        '[class*="tooltip"],[class*="skeleton"],[class*="loading"]';
+      const foreign = new Set();
+      const visible = el => {
+        if (el.closest(excluded) || [...foreign].some(box=>box.contains(el)) ||
+            ![...el.getClientRects()].some(r=>r.width>0 && r.height>0)) return false;
+        for (let n=el; n; n=n.parentElement) {
+          const css=getComputedStyle(n);
+          if (css.visibility!=='visible' || Number(css.opacity)===0) return false;
+        }
+        return true;
+      };
+      for (const el of document.body.querySelectorAll('h1,h2,h3,h4,[role="heading"],.title,span,div')) {
+        if (el.childElementCount || !/^(?:最新稿件|最新作品|近期稿件|热门活动|活动推荐|消息中心|推荐稿件)$/.test(el.textContent.trim()) || !visible(el)) continue;
+        let box = el.parentElement;
+        while (box && box!==document.body && box.innerText.trim()===el.textContent.trim()) box=box.parentElement;
+        if (box && box!==document.body && !box.matches('main,header') &&
+            !/创作经营概览|视频数据|专栏数据/.test(box.innerText)) foreign.add(box);
+      }
+      const ink = el => ![getComputedStyle(el).color,getComputedStyle(el).webkitTextFillColor].some(c=>c==='rgba(0, 0, 0, 0)'||c.startsWith('rgba(')&&c.endsWith(', 0)'));
+      const whole = el => [el,...el.querySelectorAll('*')].every(part=>!part.textContent.trim()||visible(part)&&ink(part));
+      const visibleText = (node, omit) => {
+        const parts = [];
+        for (const child of node.childNodes) {
+          if (child.nodeType === 3) parts.push(child.nodeValue);
+          else if (child.nodeType === 1 && !child.matches(omit) && visible(child))
+            parts.push(visibleText(child, omit));
+        }
+        return parts.join(' ').trim();
+      };
+      const screen = visibleText(document.body, content).replace(/\\s+/g, '');
+      if ((screen.includes('我是创作者') && screen.includes('我是MCN机构')) ||
+          /扫码登录|验证码登录|请(?:先|重新)?登录|登录(?:已)?(?:失效|过期)|安全验证|人机验证|请完成校验|请完成验证|正在切换账号|切换中/.test(screen) ||
+          [...document.querySelectorAll('dialog,[role="dialog"],[aria-modal="true"],.login-panel,.login-box')].some(el=>visible(el) && /登录|验证|校验/.test(el.innerText)))
+        return { name:'', confident:false };
+      const found = new Set(), named = new Set(), identified = new Set(), ids = new Set();
+      for (const el of document.querySelectorAll(':is('+cards+') :is('+fields+',.name),header .user-name,header .account-name,.header .user-name,.header .account-name')) {
+        if (!visible(el) || el.querySelector(cards+','+excluded)) continue;
+        const root = el.closest(cards);
+        if (el.matches('.name') && !el.matches(fields) && root &&
+            [...root.querySelectorAll(fields)].some(e=>visible(e) && e.closest(cards)===root)) continue;
+        if (!whole(el)) return {name:'',confident:false};
+        const nick = el.innerText.trim();
+        if (/^(?:主站|哔哩哔哩|登录|退出登录|消息(?:中心)?|通知|私信|动态|投稿|首页|最新稿件|创作经营概览|视频数据|专栏数据|成为UP主的第\\d+天)(?:[（(]?\\d+\\+?[）)]?)?$/i.test(nick.replace(/\\s/g,''))) continue;
+        if (bad(nick) || /[\\r\\n]|(?:…|\\.{3})$|^(加载中|未知用户|昵称|用户名|账号|我的主页|个人空间|我的空间|创作中心|null|undefined|N\\/A)$/i.test(nick)) return { name:'', confident:false };
+        found.add(nick);
+        if (root) named.add(root);
+      }
+      if (found.size !== 1) return { name:'', confident:false };
+      // A visible number can reject an ambiguous login but cannot supply a nickname.
+      for (const root of document.querySelectorAll(cards)) {
+        if (!visible(root)) continue;
+        const remember = id => { ids.add(id); identified.add(root); };
+        for (const a of root.querySelectorAll('a[href]')) {
+          if (!visible(a) || a.closest(cards)!==root || a.querySelector(cards)) continue;
+          const m=a.getAttribute('href').trim().match(/^(?:https:)?\\/\\/space\\.bilibili\\.com\\/([1-9]\\d*)\\/?(?:[?#].*)?$/i);
+          if (m) remember(m[1]);
+        }
+        const text=visibleText(root, cards+','+fields+',.name');
+        for (const m of text.matchAll(/(?:^|\\s)UID\\s*[:：]?\\s*([1-9]\\d*)(?=\\s|$)/gi)) remember(m[1]);
+      }
+      const owners = [...named].filter(root=>!ids.size || identified.has(root));
+      if (ids.size>1 || (ids.size && !owners.length)) return { name:'', confident:false };
+      for (const root of owners) {
+        for (const pic of root.querySelectorAll('img,[class*="avatar" i]')) {
+          if (visible(pic) && pic.closest(cards)===root && boxOk(pic)) avatar=picOf(pic);
+          if (avatar) break;
+        }
+        if (avatar) break;
+      }
+      return { name:[...found][0], avatar, confident:true, visibleName:true };
+    }
     if (onCard && !name && !onDouyin && !onBjh && !onWeibo && !onZhihu) {
       const chrome = (raw) => {
         const s = String(raw || '').trim();

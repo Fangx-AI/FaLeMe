@@ -4,7 +4,7 @@ const file=path.join(store.DATA_DIR,'studio-observations.json');
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,26);
 const trim=(s,n=200)=>String(s??'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n);
 const normalized=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-const keys=['playN','reads','likeN','commentN','saveN','shareN','expose','finish','income','gained','heart','recommendUsers','recommend','ctr','seconds','bullet'];
+const keys=['playN','reads','likeN','commentN','saveN','shareN','expose','finish','income','gained','heart','recommendUsers','recommend','ctr','seconds','bullet','coin'];
 const insight=require('./insights');
 const pool=require('./analysis-pool').createPool(store.DATA_DIR);
 const clock=()=>new Date().toISOString();
@@ -65,19 +65,31 @@ function mediaTime(t){
  if(x.includes('T')&&!isNaN(Date.parse(x)))return day(x);
  return x.replace(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?/,(_,y,m,d)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'));
 }
+function ownVideo(source,link){
+ if(source.kind!=='mine'||source.platform!=='bili')return '';
+ const match=String(link||'').match(/^https:\/\/(?:(?:www|m)\.)?bilibili\.com\/(?:zh-Hans\/)?video\/(BV[\da-zA-Z]{10}|av[1-9]\d{0,17})\/?(?:[?#].*)?$/i);
+ return match?'https://www.bilibili.com/video/'+match[1]:'';
+}
 function prepare(d,source,raw,at=clock()){
  const byId=new Map(d.rows.map(r=>[r.id,r])),seen=new Set(),alias=new Map();
- const fingerprint=r=>[source.kind,source.owner,source.platform,normalized(source.platform==='sohu'&&r.time&&r.title.endsWith(r.time)?r.title.slice(0,-r.time.length):r.title),(source.kind==="mine"?r.time.slice(0,16):r.time.slice(0,10))].join('|');
- for(const r of d.rows)if(r.owner===source.owner&&r.kind===source.kind&&r.platform===source.platform)alias.set(fingerprint(r),r);
+ const isOwnBili=source.kind==='mine'&&source.platform==='bili';
+ const canonical=new Map();
+ const fingerprint=r=>isOwnBili?JSON.stringify(['mine',source.owner,'bili',r.title.trim().normalize('NFC'),r.time||'']):[source.kind,source.owner,source.platform,normalized(source.platform==='sohu'&&r.time&&r.title.endsWith(r.time)?r.title.slice(0,-r.time.length):r.title),(source.kind==="mine"?r.time.slice(0,16):r.time.slice(0,10))].join('|');
+ for(const r of d.rows)if(r.owner===source.owner&&r.kind===source.kind&&r.platform===source.platform){
+   alias.set(fingerprint(r),r);
+   const key=ownVideo(source,r.url);
+   if(key&&(!canonical.has(key)||r.at>canonical.get(key).at))canonical.set(key,r);
+ }
  const stamp=day(at);let added=0;
  for(const line of raw){
-   const title=trim(line.title,260),url=o.cleanUrl(line.url),time=mediaTime(line.time);
-   if(!title||(!url&&source.kind!=='mine'))continue;
+   const title=trim(line.title,260),cleaned=o.cleanUrl(line.url),url=ownVideo(source,cleaned)||cleaned,time=mediaTime(line.time);
+   if(!title||(!url&&(source.kind!=='mine'||isOwnBili&&!time)))continue;
    const vals=measurements(line);
    const fp=fingerprint({title,time}),other=alias.get(fp);
    const stable=url&&!/\/(?:manage|content|list|home|creator|index)\/?$/.test(url)&&new URL(url).pathname!=='/'?url:null;
    let id=hash(stable?[source.kind,source.owner,source.platform,stable].join('|'):fp);
-   if(other&&(!url||!other.url))id=other.id;
+   if(canonical.has(url))id=canonical.get(url).id;
+   else if(other&&!isOwnBili&&(!url||!other.url))id=other.id;
    if(seen.has(id))continue;seen.add(id);
    const old=byId.get(id);if(!old)added++;
    const points={...old?.points};
@@ -126,15 +138,24 @@ function storeWorks(a,raw,method='后台'){
    cache=undefined;recoverWrite();throw e;
  }
  recoverWrite();
- const fresh=raw.map(w=>({title:trim(w.title,260),time:mediaTime(w.time),url:o.cleanUrl(w.url),visibility:w.visibility||'unknown'}));
+ const fresh=raw.map(w=>({title:trim(w.title,260),time:mediaTime(w.time),url:ownVideo(mine(a),o.cleanUrl(w.url))||o.cleanUrl(w.url),visibility:w.visibility||'unknown'}));
  return {list,fresh,count:result.count,added:result.added,at,coverage:raw.coverage,
-   coreCount:result.rows.filter(r=>(r.measured.includes('playN')||r.measured.includes('reads'))&&r.measured.includes('likeN')&&r.measured.includes('commentN')).length,withMetrics:result.rows.filter(x=>x.measured.length).length};
+   coreCount:result.rows.filter(r=>(a.platform!=='bili'||!!r.time)&&(r.measured.includes('playN')||r.measured.includes('reads'))&&r.measured.includes('likeN')&&r.measured.includes('commentN')).length,withMetrics:result.rows.filter(x=>x.measured.length).length};
 }
 function storeStats(a,raw){
  const prev=a.stats,now=clock(),values=measurements(raw,['fans','likes','works','plays','reads','income']);
  if(!Object.keys(values).length)throw Error('后台没有返回可用的账号指标');
- const s={...prev,...values,at:now,measured:Object.keys(values),times:{...prev?.times,...Object.fromEntries(Object.keys(values).map(k=>[k,now]))}};
- if(values.fans!=null){s.approx=raw.approx||{};s.fanPeriod=raw.fanPeriod||''}
+ const times={...prev?.times};
+ if(a.platform==='bili')for(const k of ['fans','likes','works','plays','reads','income']){
+   if(prev?.[k]!=null&&!times[k])times[k]=prev.at||'unknown';
+ }
+ const s={...prev,...values,at:now,measured:Object.keys(values),times:{...times,...Object.fromEntries(Object.keys(values).map(k=>[k,now]))}};
+ s.approx={...prev?.approx};
+ for(const k of Object.keys(values)){
+   if(raw.approx?.[k])s.approx[k]=trim(raw.approx[k],24);
+   else delete s.approx[k];
+ }
+ if(values.fans!=null)s.fanPeriod=raw.fanPeriod||'';
  const history=store.db.statsHistory;
  try{a.stats=s;hist.record(a.id,{...values,approx:s.approx,fanPeriod:s.fanPeriod});return s}catch(e){a.stats=prev;store.db.statsHistory=history;throw e}
 }
@@ -198,14 +219,176 @@ async function publicJob(peer,query,signal,commit){
  return commit(v.next,{count:v.count,added:v.added,coverage,withMetrics:v.rows.filter(r=>r.measured.length).length});
 }
 
+// Local eligibility only. A later page check is still required for the selected account.
+let listedOwner=null;
+function setOwnerCheck(check){listedOwner=check}
+function ownerReady(a,temporary=false){
+ const id=a?.id,rows=store.db.accounts;
+ if(typeof id!=='string'||!/^[\w-]{1,80}$/.test(id)||rows.filter(x=>String(x.id||'').replace(/[^\w-]/g,'').slice(0,80)===id).length!==1)return false;
+ if(a.loginState!=='ok'||a.loginRequired||a.identityMismatch||a.identityUnverified||a.provisional||a.hidden||a.deleted||a.switching||a.loginPending||a.switchingAccount)return false;
+ if(listedOwner&&!listedOwner(a))return false;
+ const norm=v=>String(v??'').trim().normalize('NFKC').toLowerCase(),nick=norm(a.loginNickname||a.name);
+ if(!nick||!temporary&&/^(主站|首页|账号状态正常|创作中心|创作者中心|未登录|未知账号|新账号|切换账号)$/.test(nick))return false;
+ const ids=x=>[x.platformUid,x.uid].filter(v=>v!=null&&v!=='').map(String);
+ return !rows.some(x=>x!==a&&x.platform===a.platform&&([x.name,x.loginNickname].some(n=>norm(n)===nick)||ids(x).some(v=>ids(a).includes(v))));
+}
+async function ensureFree(a){
+ const state=await require('./live').loginWindowState?.(a.id);
+ if(state?.pending||state?.ready)throw Error('正在切换账号');
+ if(process.versions.electron){
+  const {webContents,session}=require('electron'),part=session.fromPartition('persist:acct-'+a.id);
+  if(webContents.getAllWebContents().some(w=>!w.isDestroyed()&&w.session===part&&(w.isLoadingMainFrame()||/\/(login|signin|passport|auth|captcha)(?:[./?#]|$)/i.test(w.getURL()))))throw Error('账号页正在切换或验证');
+ }
+}
+function biliAccountState(a){
+ return JSON.stringify([a.platform,a.id,a.loginState,a.loginRequired,a.identityMismatch,a.identityUnverified,a.provisional,a.name,a.loginNickname,a.uid,a.platformUid,a.biliReadIdentity]);
+}
+const biliOwnerKey=(a,mid)=>mid?hash(JSON.stringify(['bili',a.id,mid])):'';
+// Use the same reader and queue as a normal refresh, but no save, fallback
+// to old metrics, identity binding, digest, retries or observation log.
+// A navigation label is never an identity. A user-supplied public UID is
+// scoped to this call, with no change to the saved account or binding.
+function canCheckBili(a){
+ return a?.platform==='bili'&&/^主站$/.test(String(a.name||'').trim())&&
+  !String(a.loginNickname||'').trim()&&!a.uid&&!a.platformUid&&!a.biliReadIdentity&&
+  store.db.accounts.filter(x=>x.platform==='bili').length===1&&ownerReady(a,true);
+}
+async function checkBiliOnce(p){
+ if(!p||Object.keys(p).sort().join(',')!=='confirmed,id,uid'||p.confirmed!==true||
+    typeof p.uid!=='string'||!/^[1-9]\d{0,22}$/.test(p.uid)||typeof p.id!=='string')return {ok:false,reason:'select'};
+ const a=store.db.accounts.find(x=>x.id===p.id);
+ if(!canCheckBili(a))return {ok:false,reason:'identity'};
+ return biliPreview({id:p.id},p.uid);
+}
+async function biliPreview(p,temporaryUid){
+ let stage='check';
+ try{
+  if(!p||Object.keys(p).length!==1||typeof p.id!=='string'||!/^[\w-]{1,80}$/.test(p.id))return {ok:false,stage,reason:'select'};
+  const candidates=store.db.accounts.filter(x=>x.id===p.id);
+  if(candidates.length!==1||candidates[0].platform!=='bili')return {ok:false,stage,reason:'select'};
+  const a=candidates[0];
+  if(a.loginState!=='ok'||a.loginRequired||a.provisional)return {ok:false,stage,reason:'login'};
+  if(a.identityMismatch||a.identityUnverified)return {ok:false,stage,reason:'identity'};
+  const eligible=()=>temporaryUid?canCheckBili(a):ownerReady(a);
+  if(!eligible())return {ok:false,stage,reason:'identity'};
+  const selected=temporaryUid?{id:a.id,platform:'bili',name:'',loginState:'ok',platformUid:temporaryUid}:a;
+  const before=biliAccountState(a);
+  return await guarded('只读核对 B 站本人数据',async c=>{
+   c.total=2;
+   const check=()=>{
+    if(c.abort.signal.aborted)throw Error('已停止');
+    if(account(p.id)!==a||!eligible()||biliAccountState(a)!==before)throw Error('账号身份变化');
+    if(fs.existsSync(marker)||official.progress?.()||watchLib.busy?.(store.db,Date.now()))throw Error('正在进行其他任务');
+   };
+   check();
+   const limit=temporaryUid?30:Math.min(100,Math.max(1,Number(data().settings.limit)||100));
+   let owner=a.biliReadIdentity||'',observations=0;
+   const confirmOwner=mid=>{
+    check();
+    if(temporaryUid&&mid!==temporaryUid)throw Error('账号身份不符');
+    const key=biliOwnerKey(a,mid);
+    if(owner&&key!==owner)throw Error('账号身份变化');
+    if(key)owner=key;
+    observations++;
+   };
+   const select=(r,fields)=>{
+    const values=measurements(r,fields),approx={};
+    for(const k of Object.keys(values)){
+     const raw=r.approx?.[k];
+     if(raw)approx[k]=/^[0-9.,，\s]{1,22}[万亿]$/.test(String(raw))?String(raw):true;
+    }
+    return {...values,approx};
+   };
+   const result={ok:true,stats:null,rows:null,coverage:null,issues:[]};
+   for(const mode of ['stats','works']){
+    stage=mode;c.index++;
+    const prior=observations;
+    check();
+    let raw;
+    try{await ensureFree(a);check()
+     raw=await o.browse({account:selected,mode,limit,signal:c.abort.signal,confirmOwner});
+     await ensureFree(a);check()
+    }
+    catch(err){
+     check();
+     if(temporaryUid||observations===prior)throw err;
+     if(mode==='stats'&&err.message==='B 站粉丝总量未取得，保留历史'){result.issues.push('no-fans');continue}
+     if(mode==='works'&&['未识别稳定的本人视频列表，保留历史','本人后台没有视频稿件，保留原数据','没有可确认的本人稿件，保留原数据'].includes(err.message)){
+      result.issues.push(err.message.startsWith('本人后台没有')?'empty':'no-works');continue;
+     }
+     throw err;
+    }
+    check();
+    if(prior===observations)throw Error('未确认账号身份');
+    if(mode==='stats'){
+     result.stats=select(raw,['fans','likes','works','plays','coin','comments','bullet','share','save']);
+     const stamp=raw.overviewAsOf;
+     if(typeof stamp==='string'&&/^(?!0000-)\d{4}-\d{2}-\d{2}$/.test(stamp)&&
+        Number.isFinite(Date.parse(stamp))&&new Date(stamp).toISOString().slice(0,10)===stamp)result.overviewAsOf=stamp;
+     result.statsAt=clock();
+    }else{
+     const info=raw.coverage||{},bounds={};
+     for(const k of ['rounds','limit','expected'])if(Number.isSafeInteger(info[k])&&info[k]>=0)bounds[k]=info[k];
+     result.rows=raw.map(r=>({...select(r,['playN','likeN','commentN','saveN','shareN','coin','bullet']),
+      ...(typeof r.time==='string'&&/^\d{4}-\d{2}-\d{2}/.test(r.time)?{day:r.time.slice(0,10)}:{})}));
+     result.coverage={...bounds,complete:info.reason==='已到后台末页'&&info.expected===raw.length};
+     result.worksAt=clock();
+    }
+   }
+   check();
+   if(temporaryUid){
+    if(!result.rows?.length||!Number.isSafeInteger(result.stats?.fans)||!owner)throw Error('未确认账号身份');
+    return {ok:true,scope:'preview',stats:result.stats,count:result.rows.length,complete:!!result.coverage?.complete,at:clock()};
+   }
+   result.identity=owner?'uid':'nickname';
+   result.ok=!!result.stats||!!result.rows?.length;
+   return result;
+  });
+ }catch(err){
+   const msg=String(err?.message||'');
+   // Legacy readers mentioned the login nickname even if no login page was seen.
+   // Only emit our closed set of failure codes, never upstream text or user names.
+   const reason=['stopped','login','identity','verification','busy','timeout','route','unconfirmed'].includes(err?.biliReason)?err.biliReason:
+    /已停止/.test(msg)?'stopped':/验证|校验|权限|受限/.test(msg)?'verification':
+    /身份|昵称|账号已变化/.test(msg)?'identity':/登录|登陆/.test(msg)?'login':
+    /账号/.test(msg)?'identity':/正在/.test(msg)?'busy':/超时/.test(msg)?'timeout':/入口/.test(msg)?'route':'unconfirmed';
+   return {ok:false,stage,reason};
+ }
+}
+
 async function one(job,signal,commit){
  if(job.kind==='mine'){
    const a=account(job.id);if(a.loginState!=='ok')throw Error('需重新登录');
-   const raw=await o.browse({account:a,mode:job.mode,limit:data().settings.limit,signal});
+  const identity=()=>biliAccountState(a);
+  const before=a.platform==='bili'?identity():null;
+  if(before!==null){
+    await ensureFree(a);
+    if(signal.aborted||account(job.id)!==a||!ownerReady(a)||before!==identity())throw Error('账号已变化或已停止');
+  }
+  // Pin a visible creator ID across statistics, works and future refreshes.
+  // Never rebind the account or duplicate the clear-text ID in the report.
+  const previousKey=a.biliReadIdentity;
+  let observedKey=previousKey,confirmed=false;
+  const confirmOwner=mid=>{
+    const key=biliOwnerKey(a,mid);
+    if(observedKey&&observedKey!==key)throw Error('B 站账号身份不符或缺少用户编号，已保留原数据');
+    observedKey=key;
+    confirmed=true;
+  };
+  const raw=await o.browse({account:a,mode:job.mode,limit:data().settings.limit,signal,confirmOwner:before===null?undefined:confirmOwner});
    if(signal.aborted)throw Error('已停止');
-   if(account(job.id)!==a)throw Error('账号已变化，请重新采集');
-   if(job.mode==='stats'){const stats=storeStats(a,raw);return {count:stats.measured.length,stats}}
-   return storeWorks(a,raw);
+  if(before!==null)await ensureFree(a);
+  if(signal.aborted||account(job.id)!==a||before!==null&&(!ownerReady(a)||before!==identity()))throw Error('账号已变化，请重新采集');
+  if(before!==null&&!confirmed)throw Error('B 站未确认账号身份，已保留原数据');
+  const bind=before!==null&&!!observedKey&&!previousKey;
+  if(bind)a.biliReadIdentity=observedKey;
+  try{
+    if(job.mode==='stats'){const stats=storeStats(a,raw);return {count:stats.measured.length,stats}}
+    return storeWorks(a,raw);
+  }catch(e){
+    if(bind){if(previousKey===undefined)delete a.biliReadIdentity;else a.biliReadIdentity=previousKey}
+    throw e;
+  }
  }
  const peer=job.peer,query=job.query;
  if(focused((peer||query).platform))return publicJob(peer,query,signal,commit);
@@ -234,7 +417,7 @@ function quality(x){
  if(x.mode==='stats')return ['fans','works'].every(f=>x.fields?.includes(f))?'核心项齐全':'部分读取';
  if(x.coverage?.examined&&x.count===0)return '无达标作品';
  if(x.withMetrics===0)return '仅收录标题';
- if(x.kind==='mine'&&x.mode==='works'&&(x.coverage?.expected>x.count&&x.count<x.coverage?.limit||/中断|未读完|时长上限/.test(x.coverage?.reason||'')))return '部分读取';
+ if(x.kind==='mine'&&x.mode==='works'&&(x.coverage?.expected>x.count||/中断|未读完|上限/.test(x.coverage?.reason||'')))return '部分读取';
  if(x.kind==='mine'&&x.mode==='works')return x.coreCount===x.count&&x.count>0?'核心项齐全':'部分读取';
  return x.withMetrics!=null&&x.withMetrics<x.count?'部分读取':'已读取'
 }
@@ -268,6 +451,9 @@ function jobs(p,allowEmpty=false){
   const rank=a=>priority.includes(a.platform)?priority.indexOf(a.platform):priority.length;
   for(const a of [...store.db.accounts].sort((x,y)=>rank(x)-rank(y))){
    if(p.id&&p.id!==a.id||p.batch&&!p.batch.includes(a.id))continue;
+   // Existing daily schedules must not silently activate a newly supported
+   // account. Only a manual, ID-confirmed refresh enables scheduled reads.
+   if(p.kind==='daily'&&a.platform==='bili'&&!a.biliReadIdentity)continue;
    if(!o.sites[a.platform]?.[1]){if(p.id)throw Error('该账号暂不支持读取后台');continue}
    for(const mode of ['stats','works'])if(!p.mode||p.mode===mode)out.push({id:a.id,kind:'mine',mode,name:(a.name||a.platform)+(mode==='stats'?' · 统计':' · 作品')});
   }
@@ -307,7 +493,7 @@ async function run(p={},single=false){
      if(!committed)Object.assign(item,success(last));
     }catch(e){item.ok=false;item.cancelled=c.abort.signal.aborted;item.error=trim(e.message,145);
       if((j.peer||j.query)&&!j.peer?.archive&&!j.peer?.digest&&/登录|验证|受限|频繁|限制/.test(item.error))blocked.add('page|'+(j.peer||j.query).platform);
-      if(j.kind==='mine'&&/登录|验证|昵称|受限|频繁/.test(item.error))blocked.add(j.id);
+      if(j.kind==='mine'&&/登录|验证|昵称|受限|频繁|身份|账号已变化/.test(item.error))blocked.add(j.id);
       item.retryable=!item.cancelled&&!/验证|登录|限制|权限|频繁|拒绝|授权/.test(item.error)&&/超时|网络|连接|timeout|fetch failed|ECONN|net::|503|502|504/i.test(item.error)}
     if(!committed){item.quality=quality(item);log(item)}
     c.done.push(item);
@@ -333,21 +519,51 @@ async function run(p={},single=false){
  });
 }
 // Ignore an old status-only placeholder only when its real title has arrived. Keep raw history intact.
-function displayRows(rows){
+// Keep uncertain records intact. Exclude a weak title/date match from totals
+// when a video with a stable ID already covers it, without merging metrics.
+function pendingBili(rows){
+ const byTitle=new Map(),held=new Set();
+ const signature=r=>JSON.stringify([r.owner,r.title?.trim().normalize('NFC'),r.time?.slice(0,10)]);
+ for(const r of rows)if(ownVideo(r,r.url)&&r.time&&r.title){
+   const key=signature(r);
+   if(!byTitle.has(key))byTitle.set(key,new Set());
+   byTitle.get(key).add(r.time.slice(0,16));
+ }
+ for(const r of rows)if(r.kind==='mine'&&r.platform==='bili'&&!r.url&&r.time&&r.title){
+   const times=byTitle.get(signature(r));
+   if(times&&(r.time.length<16||times.has(r.time.slice(0,10))||times.has(r.time.slice(0,16))))held.add(r);
+ }
+ return held;
+}
+function displayRows(rows,held=pendingBili(rows)){
  const key=r=>[r.owner,r.platform,r.time].join('|');
  const placeholder=r=>r.kind==='mine'&&r.platform==='xhs'&&r.method==='后台'&&/^(审核中|未通过|审核失败)$/.test(r.title)&&!r.url&&!r.measured?.length&&!Object.keys(r.points||{}).length;
  const confirmed=new Set(rows.filter(r=>r.kind==='mine'&&r.platform==='xhs'&&r.time?.length>=16&&!placeholder(r)).map(key));
- return rows.filter(r=>!placeholder(r)||!confirmed.has(key(r)));
+ const known=new Map();
+ for(const r of rows){
+   const url=ownVideo(r,r.url);if(!url)continue;
+   const k=r.owner+'|'+url,prior=known.get(k);
+   if(!prior||r.at>prior.at)known.set(k,r);
+ }
+ return rows.filter(r=>{
+   if(held.has(r))return false;
+   const url=ownVideo(r,r.url);
+   if(url&&known.get(r.owner+'|'+url)!==r)return false;
+   return !placeholder(r)||!confirmed.has(key(r));
+ });
 }
 
 function eligibleRadar(d){
  const active=new Set([...d.peers,...d.queries].map(x=>x.id));
  return ['douyin','xhs','sph'].flatMap(site=>eligible(site,d.rows.filter(x=>x.platform===site&&active.has(x.owner)&&['peer','query'].includes(x.kind))));
 }
-function accountSummary(){return store.db.accounts.map(a=>({id:a.id,name:a.name,platform:a.platform,supported:!!o.sites[a.platform]?.[1],login:a.loginState==='ok',stats:a.stats,worksAt:a.worksAt}))}
+function accountSummary(){return store.db.accounts.map(a=>({id:a.id,name:a.name,platform:a.platform,checkBiliOnce:canCheckBili(a),supported:!!o.sites[a.platform]?.[1],login:a.loginState==='ok',stats:a.stats,worksAt:a.worksAt}))}
 function mineSnapshot(){
  const d=data(),accounts=accountSummary(),names=new Map(accounts.map(a=>[a.id,a.name]));
- const rows=displayRows(d.rows.filter(r=>r.kind==='mine')).map(r=>({...r,name:names.get(r.owner)||r.sourceName||'历史来源'}));
+ const own=d.rows.filter(r=>r.kind==='mine'),held=pendingBili(own);
+ const counts=new Map();for(const x of held)counts.set(x.owner,(counts.get(x.owner)||0)+1);
+ for(const a of accounts)if(counts.has(a.id))a.biliPending=counts.get(a.id);
+ const rows=displayRows(own,held).map(r=>({...r,name:names.get(r.owner)||r.sourceName||'历史来源'}));
  // Logs are newest first. Carry only the latest attempt per account and mode.
  // Importing a report does not mean the platform reader recovered.
  const latest=new Map();
@@ -355,6 +571,7 @@ function mineSnapshot(){
   if(l.kind!=='mine'||!names.has(l.id)||!['stats','works'].includes(l.mode)||latest.has(jobKey(l)))continue;
   const limited=l.mode==='works'&&(l.coverage?.expected>l.count||/上限|未读完|中断/.test(l.coverage?.reason||''));
   latest.set(jobKey(l),{id:l.id,mode:l.mode,at:l.at,ok:l.ok,cancelled:l.cancelled,
+     ...(Number.isSafeInteger(l.coverage?.expected)?{expected:l.coverage.expected}:{}),
    quality:l.ok&&limited?'部分读取':l.quality||quality(l),error:l.ok?undefined:trim(l.error,145)});
  }
  return {build:BUILD,accounts,rows,history:store.db.statsHistory||[],logs:[...latest.values()]};
@@ -540,6 +757,8 @@ const api={
  'center.watch':p=>watch.configure(p.enabled),
  'center.pulse':()=>({progress:progress(),watch:watch.status(),last:data().logs[0]?.at}),
  'center.mine':mineSnapshot,'center.get':viewSnapshot,'center.progress':progress,'center.stop':()=>{current?.abort.abort();return true},
+ 'center.biliPreview':p=>biliPreview(p),
+ 'center.checkBiliOnce':checkBiliOnce,
  'center.run':p=>run({kind:p.kind,id:p.id,mode:p.mode,batch:Array.isArray(p.batch)?p.batch:null}),'center.manage':manage,'center.settings':settings,
  'center.ai':analyze,
  'center.import':async p=>{
@@ -556,4 +775,4 @@ const api={
  },
  'center.folder':async()=>{const dir=path.join(store.DATA_DIR,'exports');fs.mkdirSync(dir,{recursive:true});if(process.versions.electron)await require('electron').shell.openPath(dir);return dir}
 };
-module.exports={warm:()=>computation('warm'),closeAnalysis:()=>pool.close(),watch,api,run,reload,failedJobs,jobKey,data,ingest,storeStats,storeWorks,snapshot,progress,num,manage,save};
+module.exports={setOwnerCheck,warm:()=>computation('warm'),closeAnalysis:()=>pool.close(),watch,api,run,reload,failedJobs,jobKey,data,ingest,storeStats,storeWorks,snapshot,progress,num,manage,save};

@@ -12,7 +12,7 @@ const sites={
  sohu:['搜狐号','https://mp.sohu.com/mpfe/v4/contentManagement/first/page','https://mp.sohu.com/mpfe/v4/contentManagement/first/page','搜狐','https://www.baidu.com/s?wd=site%3Asohu.com%20'],
  zhihu:['知乎','https://www.zhihu.com/creator','https://www.zhihu.com/creator/manage/creation','知乎','https://www.zhihu.com/search?type=content&q='],
  kuaishou:['快手','','','快手','https://www.kuaishou.com/search/video?searchKey='],
- bili:['哔哩哔哩','','','哔哩哔哩','https://search.bilibili.com/all?keyword=']
+ bili:['哔哩哔哩','https://member.bilibili.com/platform/home','https://member.bilibili.com/platform/upload-manager/article','哔哩哔哩','https://search.bilibili.com/all?keyword=']
 };
 const hosts={xhs:'xiaohongshu.com',douyin:'douyin.com',toutiao:'toutiao.com',baijiahao:'baidu.com',om:'qq.com',weibo:'weibo.com',sohu:'sohu.com',zhihu:'zhihu.com',kuaishou:'kuaishou.com',bili:'bilibili.com'};
 const peerPaths=[
@@ -186,9 +186,10 @@ function inspectPage(mode,platform){
 }
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function browse({account,peer,platform,keyword,mode,limit=100,signal,sessionId,sort}){
+async function browse({account,peer,platform,keyword,mode,limit=100,signal,sessionId,sort,confirmOwner}){
  const key=account?.platform||peer?.platform||platform,site=sites[key];
  if(!site||account&&!site[1])throw Error('平台未接入采集');
+ if(account&&key==='bili')return require('./bili-reader').collect({account,mode,site,limit,signal,confirmOwner});
  if(account)return require('./account-reader').collect({account,mode,site,limit,signal});
  if(['douyin','xhs','sph'].includes(key))return require('./peer-reader').browse({peer,platform:key,keyword,limit,signal,sessionId,sort});
  if(peer?.platform==='feed')throw Error('请使用订阅读取');
