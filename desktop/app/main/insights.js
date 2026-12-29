@@ -5,12 +5,27 @@ const val=Number.isFinite;
 const median=xs=>{const a=xs.filter(val).sort((x,y)=>x-y);return a.length?(a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2:null};
 const norm=x=>String(x||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const groups=(rows,key)=>{const m=new Map();for(const r of rows){const k=key(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return m};
+function exact(x,key,dt,now){
+ const source=Object.hasOwn(x,'sources')?x.sources?.[key]:x.source??x.method;
+ const time=Object.hasOwn(x,'times')?x.times?.[key]:x.at;
+ const t=typeof time==='string'?Date.parse(time):NaN;
+ return source==='后台'&&![x.source,x.method].some(v=>['报表','原记录','模拟'].includes(v))&&
+   !x.demo&&!x.simulated&&!x.imported&&!x.approx?.[key]&&val(t)&&t<=now&&day(t)===dt&&
+   Number.isSafeInteger(x[key])&&x[key]>=0;
+}
 function diff(r,k,days,now){
+ if(r.kind==='mine'){
+  if(r.platform==='demo'||r.method!=='后台')return null;
+  if(r.platform==='sohu'&&k==='likeN'&&/公开|首赞/.test(r.evidence?.likeN||''))return null;
+  const points=Object.entries(r.points||{}).filter(([dt,v])=>(r.platform!=='sohu'||k!=='likeN'||v.sohuOwnerLike===true&&!/公开|首赞/.test(v.evidence?.likeN||''))&&exact(v,k,dt,now)).map(([,v])=>v);
+  r={...r,points};
+ }
  const samples=Object.values(r.points||{}).filter(p=>val(p[k])&&!p.approx?.[k]).map(p=>({v:p[k],t:Date.parse(p.times?.[k]||p.at)})).filter(p=>val(p.t)&&p.t<=now).sort((a,b)=>a.t-b.t);
  const end=samples.at(-1);if(!end||now-end.t>30*H)return null;
  const gap=p=>Math.abs(end.t-p.t-days*DAY);
  const start=samples.slice(0,-1).sort((a,b)=>gap(a)-gap(b))[0];
  if(!start||gap(start)>(days===1?5:12)*H||end.v<start.v)return null;
+ if(r.kind==='mine'&&day(start.t)!==day(end.t-days*DAY))return null;
  const delta=end.v-start.v,hours=(end.t-start.t)/H;
  return {delta,hours:+hours.toFixed(1),rate:Math.round(delta*24/hours),pct:start.v?Math.round(delta/start.v*100):null,from:start.t,to:end.t}
 }
@@ -38,7 +53,9 @@ function build(d,opts={},now=Date.now(),counts){
   const measured=counts?(counts.get(a.id)?.measured||0):works.filter(r=>val(r.playN)||val(r.reads)).length;
   const last=m=>d.logs.find(x=>x.id===a.id&&x.kind==='mine'&&x.mode===m);
   const problem=[last('stats'),last('works')].find(l=>l&&!l.ok);
-  const delta=start&&!start.approx?.fans&&!end.approx?.fans&&end.day>=day(now-DAY)?end.fans-start.fans:null;
+  const delta=a.platform!=='demo'&&start&&end.day===date&&
+    [start,end].every(v=>exact(v,'fans',v.day,now)&&hist.filter(x=>x.day===v.day).length===1)
+    ?end.fans-start.fans:null;
   return {id:a.id,name:a.name,platform:a.platform,works:works.length,measured,fans:end?.fans,approx:end?.approx?.fans,day:end?.day,delta,
    action:problem?problem.error:!end?'补采粉丝数':!works.length?'核对作品管理页':!measured?'导入含阅读或播放的明细':end.approx?.fans?'平台简写，暂不计算精确增量':delta==null?'积累同期粉丝快照':delta<0?'对照上期内容和更新频率':delta>0?'复查同期高增长作品':'比较近期互动变化'}
  });

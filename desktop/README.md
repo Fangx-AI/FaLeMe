@@ -112,3 +112,28 @@ node tests/reschedule17.cjs
 ### B 站本人数据
 
 在账号数据里选择单个账号，打开详情并点“只读预览”。只有导航名的账号可在符合条件时用本人确认的 UID 单次预览，不会绑定。账号和作品分别手动更新，概况列出各自采集时间、有效字段数和本批排行范围。未取得的值保持为空。身份不一致、切换中或需要验证时停止。测试使用离线页面和内存存储，未验证真实登录、页面或平台返回。
+
+### 本人统计与来源
+
+账号数据的“读取范围”按账号列出当前入口状态。“只读预检”使用所选账号的独立分区，仅读取可辨认的本人字段。企微客户数不作粉丝数，新预览入口不会启用自动任务。部分站点依赖实际页面提供可辨认的本人资料和完整标签，仿真通过不代表实站已验证。
+
+近 30 天净增分列平台明示值和相隔 30 天的同源精确快照差。每日快照差要求北京日期相邻。报表、模拟、来源不明、缺报及约数不填补真实日增。缺失以空白或横线表示。作品发布日期与实际日播放分开。
+
+以下脚本使用虚构数据。浏览器依赖与前文一致，在仓库根目录逐项运行。
+
+```sh
+node desktop/tests/owner-period.cjs
+node desktop/tests/owner-daily.cjs
+node desktop/tests/owner-comparable.cjs
+node desktop/tests/owner-coverage.cjs
+node desktop/tests/owner-source.cjs
+node desktop/tests/owner-counts.cjs
+node desktop/tests/owner-details.cjs
+node desktop/tests/owner-card.cjs
+node desktop/tests/owner-widgets.cjs
+node desktop/tests/owner-fields.cjs
+node desktop/tests/owner-manual.cjs
+node desktop/tests/owner-enrich.cjs
+node desktop/tests/owner-controls.cjs
+node desktop/tests/owner-scope.cjs
+```

@@ -1,6 +1,7 @@
 'use strict';
 // Only read rendered content. A restricted page stops this source.
 const sites={
+ netease:['网易号','https://mp.163.com/subscribe_v4/index.html#/home','','网易号',''],
  wechat:['微信公众号','https://mp.weixin.qq.com/','', '公众号',''],
  sph:['微信视频号','https://channels.weixin.qq.com/platform/home','https://channels.weixin.qq.com/platform/post/list','视频号',''],
  xhs:['小红书','https://creator.xiaohongshu.com/new/home','https://creator.xiaohongshu.com/new/note-manager','小红书','https://www.xiaohongshu.com/search_result?keyword='],
@@ -186,7 +187,13 @@ function inspectPage(mode,platform){
 }
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function browse({account,peer,platform,keyword,mode,limit=100,signal,sessionId,sort,confirmOwner}){
+const manualOnly=new Set(['kuaishou','jianshu','yiche','dayu','yidian','xueqiu']);
+async function browse({account,peer,platform,keyword,mode,limit=100,signal,sessionId,sort,confirmOwner,preview=false}){
+ if(account&&preview===true&&manualOnly.has(account.platform)&&mode==='stats'){
+  const home=require('./platforms/sites').ALL[account.platform].homeUrl;
+  const site=Object.assign([account.platform,home,''],{manualHome:home});
+  return require('./account-reader').collect({account,mode,site,limit,signal});
+ }
  const key=account?.platform||peer?.platform||platform,site=sites[key];
  if(!site||account&&!site[1])throw Error('平台未接入采集');
  if(account&&key==='bili')return require('./bili-reader').collect({account,mode,site,limit,signal,confirmOwner});
@@ -281,4 +288,4 @@ async function videoDetails(peer,rows,signal){
  if(!accepted.length)throw Error('未能从详情页确认发布者，已保留原记录');
  return accepted;
 }
-module.exports={videoDetails,sites,peerLink,defaults,readFeed,cleanUrl,browse,inspectPage};
+module.exports={manualOnly,videoDetails,sites,peerLink,defaults,readFeed,cleanUrl,browse,inspectPage};

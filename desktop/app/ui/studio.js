@@ -1518,6 +1518,7 @@ function loadDash() {
 }
 
 function fmtDelta(n) {
+  if(n==null||n===''||!Number.isFinite(Number(n)))return {text:'—',cls:''};
   const v = Number(n) || 0;
   if (v > 0) return { text: '+' + v.toLocaleString('zh-CN'), cls: 'up' };
   if (v < 0) return { text: v.toLocaleString('zh-CN'), cls: 'down' };
@@ -1671,16 +1672,27 @@ function pageDash(box) {
   const hist = ds.history || [];
 
   const rows = (w.accounts || []).map(function (a) {
-    const pts = hist.filter(function (h) { return h.accountId === a.id; })
-      .sort(function (x, y) { return String(x.day).localeCompare(String(y.day)); })
-      .map(function (h) { return h.fans; });
+    const series = hist.filter(function (h) { return h.accountId === a.id; })
+      .sort(function (x, y) { return String(x.day).localeCompare(String(y.day)); });
+    // Never draw a continuous legacy sparkline through absent or rounded balances.
+    const exactFan=h=>{
+      const src=Object.hasOwn(h,'sources')?h.sources?.fans:h.source??h.method;
+      const when=Object.hasOwn(h,'times')?h.times?.fans:h.at;
+      return src==='后台'&&![h.source,h.method].some(v=>['报表','原记录','模拟'].includes(v))&&
+       !h.simulated&&!h.demo&&!h.imported&&typeof when==='string'&&Number.isFinite(Date.parse(when))&&
+       new Date(Date.parse(when)+28800000).toISOString().slice(0,10)===h.day&&
+       Number.isSafeInteger(h.fans)&&h.fans>=0&&!h.approx?.fans;
+    };
+    const gap=a.platform==='demo'||series.some((h,i)=>!exactFan(h)||
+      (i>0&&Date.parse(h.day)-Date.parse(series[i-1].day)!==86400000));
+    const pts = gap?[]:series.map(function(h){return h.fans;});
     const d14 = fmtDelta(a.delta14 && a.delta14.fans);
     return el('tr', {}, [
       el('td', {}, a.name),
       el('td', {}, a.platform),
-      el('td', {}, a.fans === null ? '—' : String(a.fans).replace(/\B(?=(\d{3})+(?!\d))/g, ',')),
-      el('td', {}, a.likes === null ? '—' : String(a.likes).replace(/\B(?=(\d{3})+(?!\d))/g, ',')),
-      el('td', {}, a.works === null ? '—' : String(a.works)),
+      el('td', {}, a.fans === null ? '—' : (a.approx?.fans?'约 ':'')+String(a.fans).replace(/\B(?=(\d{3})+(?!\d))/g, ',')),
+      el('td', {}, a.likes === null ? '—' : (a.approx?.likes?'约 ':'')+String(a.likes).replace(/\B(?=(\d{3})+(?!\d))/g, ',')),
+      el('td', {}, a.works === null ? '—' : (a.approx?.works?'约 ':'')+String(a.works)),
       el('td', {}, el('span', { class: 'delta ' + d14.cls }, d14.text)),
       el('td', {}, sparkline(pts, { width: 200, height: 38 })),
       el('td', { class: 'small' }, a.at ? fmtTime(a.at) : '未更新'),
