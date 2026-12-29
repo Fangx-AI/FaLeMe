@@ -302,7 +302,7 @@ async function checkOne(account) {
   const expired = () => ({ok:false,at,message:'需要重新登录'});
   if (account.loginRequired) return expired();
   const before = account.health;
-  const verifiedAgain = () => account.platform === 'netease' && account.health && account.health !== before;
+  const verifiedAgain = () => ['netease','xhs'].includes(account.platform) && account.health && account.health !== before;
   try {
     const r = await publisher.checkLogin(account, settings, { headless: true });
     if (account.loginRequired) return expired();

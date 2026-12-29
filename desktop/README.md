@@ -6,7 +6,19 @@
 
 This directory contains the Windows desktop source, platform adapters and offline tests. The ZIP does not include an installer, account data or sign-in sessions. Run the checks below from the repository root with Node.js. They use local samples and do not publish posts.
 
-## 先在本机验证
+## 评审版离线检查
+
+在仓库根目录运行 `node --test` 校验当前源码的 [评审摘要](review.sha256) 和原验收记录。评审摘要仅用于识别文件变化。下列测试使用虚构账号，浏览器依赖按文末设置。
+
+```sh
+node desktop/tests/xhs-home-identity.cjs
+node desktop/tests/xhs-recovery.cjs
+node desktop/tests/xhs-recovery.cjs --layouts
+```
+
+## 原版 1.1.0 的快照验证
+
+以下 `verify-build.cjs` 命令只适用于原始快照（提交 `9574998`）。在评审版上执行会报告摘要不匹配。原验收结果只属于该快照。
 
 在仓库根目录运行以下命令，已用 Node.js 24.13.0 验证。无需启动 Electron 或连接平台。
 
