@@ -5881,6 +5881,9 @@ function sizeTip(f) {
       return;
     }
     const platform = (acc && acc.platform) || (pop && pop.platform) || '';
+    // A delayed login event must not manufacture a mismatch or refresh this tab.
+    if (acc?.platform==='bili' && !acc.provisional && String(acc.name||'').trim()==='主站' &&
+        !String(acc.loginNickname||'').trim() && !acc.uid && !acc.platformUid && !acc.biliReadIdentity) return;
     const nick = personalFrom(p.nickname);
     if (!nick || isUiNick(nick) || isGreetingName(nick) || isPlaceholderName(nick, platform)) return;
     if(platform==='baijiahao'&&/^(?:累计|昨日|今日|近期|本月|总)?(?:百度搜索量|投稿量|阅读量|播放量|总览|粉丝数|收益|年度累计总收益|数据总览|数据概览|最新作品|近期数据)$/.test(nick))return;

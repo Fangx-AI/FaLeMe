@@ -319,7 +319,13 @@ async function ownerPreview(p){
   });
  }catch(e){
   const s=String(e.message||'');
-  return {ok:false,reason:/切换|正在|停止/.test(s)?'busy':/身份|昵称|账号/.test(s)?'identity':/登录|验证/.test(s)?'gate':/指标|未取得/.test(s)?'missing':'unconfirmed'};
+  // Never pass page content, exception text or arbitrary upstream keys to the renderer.
+  if(['identity-unknown','page-unavailable','fans-missing','works-missing','missing'].includes(e.ownerReason))return {ok:false,reason:e.ownerReason};
+  const reason=/遮罩/.test(s)?'overlay':/切换|正在|已停止|占用/.test(s)?'busy':
+   /身份变化|身份冲突|昵称与所选账号不一致/.test(s)?'identity':
+   /登录|验证/.test(s)?'gate':/超时|连接中断/.test(s)?'page-unavailable':
+   /指标|未取得/.test(s)?'missing':/身份|昵称|账号/.test(s)?'identity':'unconfirmed';
+  return {ok:false,reason};
  }
 }
 function biliAccountState(a){
@@ -648,9 +654,13 @@ function accountSummary(){
   const supported=!!o.sites[a.platform]?.[1],previewOnly=!!o.manualOnly?.has(a.platform);
   const login=a.loginState==='ok'&&!a.loginRequired;
   const checkBiliOnce=canCheckBili(a),manualPreview=(supported||previewOnly)&&ownerReady(a);
-  const availability=!supported&&!previewOnly?'暂不支持':!login?'待登录':checkBiliOnce?'仅本人核对':
+  // A locked legacy row gets instructions only, never an exception to ownerReady.
+  const legacyConflict=a.platform==='bili'&&a.identityMismatch&&a.loginState==='unknown'&&
+   !a.provisional&&!a.hidden&&!a.deleted&&String(a.name||'').trim()==='主站'&&!String(a.loginNickname||'').trim()&&
+   !a.biliReadIdentity&&[a.uid,a.platformUid].every(x=>x==null||x==='');
+  const availability=legacyConflict?'身份冲突，需核对原始资料':!supported&&!previewOnly?'暂不支持':!login?'待登录':checkBiliOnce?'仅本人核对':
     !manualPreview?'身份待确认':supported?'可手动更新':'仅预览';
-  return {id:a.id,name:a.name,platform:a.platform,checkBiliOnce,manualPreview,supported,login,availability,stats:a.stats,worksAt:a.worksAt};
+  return {id:a.id,name:a.name,platform:a.platform,...(legacyConflict?{legacyConflict:true}:{}),checkBiliOnce,manualPreview,supported,login,availability,stats:a.stats,worksAt:a.worksAt};
  });
 }
 function mineSnapshot(){

@@ -74,10 +74,10 @@ function read({platform:p,name,advance=false,child=false,manualHome}){
   }
  }
  const top=gate.join('\n');
+ if(first('.login-box,.captcha,.captcha-container,#loginWrap,[class*="login-mask"],input[type=password],iframe[src*="captcha"],.yidun_popup'))return {error:'当前有登录或验证遮罩，未读取'};
  if(/\/(?:login|passport|signin|userAuth)(?:[./]|$)/i.test(location.pathname)||/登录视频号助手|请先登录|选择登录方式|扫码登录|登录后查看|请使用微信扫码登录/.test(top))return {error:'登录已失效，请在多开面板重新登录'};
  if(/正在切换账号|切换中|安全验证|请完成验证|请完成安全|访问过于频繁|拖动滑块|访问受限|验证后继续|请进行身份验证/.test(top))return {error:'平台要求验证，请在官方后台确认'};
 
- if(first('.login-box,.captcha,.captcha-container,#loginWrap,[class*="login-mask"],input[type=password],iframe[src*="captcha"],.yidun_popup'))return {error:'当前有登录或验证遮罩，未读取'};
  if(p==='netease'&&(location.origin!=='https://mp.163.com'||!/^\/subscribe_v[34]\/index\.html$/.test(location.pathname)||/login|passport|verify|captcha|register|signup|signin/i.test(location.hash)))return {error:'未进入网易号本人后台'};
  const stats={},rows=[];
  // Keep the unit until it has been checked against the metric.
@@ -386,18 +386,20 @@ async function collect({account,mode,site,limit=100,signal}){
   if(data?.error||advance)return data;
   return {...data,identity:end.identity,stats:end.stats};
  };
+ const failed=(ownerReason,message)=>Object.assign(Error(message),{ownerReason});
  const poll=async(test,ms=p==='sohu'?56000:32000)=>{
-  const end=Date.now()+ms;let last={},unavailable=false;
+  const end=Date.now()+ms;let last={},unavailable=false,unknown=false;
   do{
    await wait(700);check();
-   let x;try{x=await call()}catch{unavailable=true;continue}
+   let x;try{x=await call()}catch{check();last={};unavailable=true;unknown=false;continue}
    if(x.error)throw Error(x.error);
-   if(loadFailure&&!x.length&&!last.length)throw Error('页面网络连接超时，请稍后重试');
+   if(loadFailure&&!x.length)throw failed('page-unavailable','页面网络连接超时，请稍后重试');
    if(x.identity==='mismatch')throw Error('后台昵称与所选账号不一致，未写入');
-   if(!x.length||x.identity!=='ok'){last={};continue;}
+   if(!x.length||x.identity!=='ok'){last={};unknown=!!x.length;continue;}
    last=x;if(test(x))return x;
   }while(Date.now()<end);
-  if(!last.length)throw Error(unavailable?'页面读取超时，未取得可见内容':'后台加载超时，未取得可见内容');
+  if(!last.length&&unknown)throw failed('identity-unknown','页面可见但本人身份未确认，未写入');
+  if(!last.length)throw failed('page-unavailable',unavailable?'页面读取超时，未取得可见内容':'后台加载超时，未取得可见内容');
   return last
  };
  try{
@@ -427,7 +429,7 @@ async function collect({account,mode,site,limit=100,signal}){
   if(current.identity!=='ok')throw Error('未核实后台昵称，请检查登录和账号');
   if(p==='xhs'&&mode==='stats'){
    current=await poll(x=>x.identity==='ok'&&Number(x.stats.fans)>0,16000);
-   if(current.identity!=='ok'||current.stats.fans==null||(+current.stats.fans===0&&account.stats?.fans>0))throw Error('粉丝数字尚未加载，保留历史');
+   if(current.identity!=='ok'||current.stats.fans==null||(+current.stats.fans===0&&account.stats?.fans>0))throw failed('fans-missing','粉丝数字尚未加载，保留历史');
   }
   const stats={...current.stats};
   let target=site[2];
@@ -436,17 +438,16 @@ async function collect({account,mode,site,limit=100,signal}){
   if(needsTarget&&start!==target){
    if(!target&&mode==='works')throw Error('未找到本人作品入口，请检查登录');
    if(target){
-    try{await go(target);current=await poll(x=>x.rows.length||x.empty||mode==='stats'&&p!=='xhs'&&Number(x.stats.works)>0);if(p==='xhs'&&mode==='stats'&&!(current.empty&&current.stats.works==='0')&&(!current.rows.length||!(Number(current.stats.works)>=current.rows.length)))throw Error('笔记总数仍在加载');if(p==='xhs'&&mode==='stats'){if(current.stats.works!=null)stats.works=current.stats.works}else for(const [key,value] of Object.entries(current.stats))if(key!=='approx'&&stats[key]==null){stats[key]=value;if(current.stats.approx?.[key])(stats.approx??={})[key]=current.stats.approx[key]}}
-    catch(e){if(mode==='works'||!Object.keys(stats).length||/验证|登录|昵称|已停止|仍在加载/.test(e.message))throw e}
+    // Every visited page must pass its own identity check, including optional panels.
+    await go(target);current=await poll(x=>x.rows.length||x.empty||mode==='stats'&&p!=='xhs'&&Number(x.stats.works)>0);if(p==='xhs'&&mode==='stats'&&!(current.empty&&current.stats.works==='0')&&(!current.rows.length||!(Number(current.stats.works)>=current.rows.length)))throw failed('works-missing','笔记总数仍在加载');if(p==='xhs'&&mode==='stats'){if(current.stats.works!=null)stats.works=current.stats.works}else for(const [key,value] of Object.entries(current.stats))if(key!=='approx'&&stats[key]==null){stats[key]=value;if(current.stats.approx?.[key])(stats.approx??={})[key]=current.stats.approx[key]}
    }
   }else if(mode==='works'&&!current.rows.length)current=await poll(x=>x.rows.length||x.empty);
   if(mode==='stats'){
     if(p==='douyin'){
-      try{await go(origin+'/creator-micro/data-center/operation');const panel=await poll(x=>x.stats?.fans!=null,19000);
+      await go(origin+'/creator-micro/data-center/operation');const panel=await poll(x=>x.stats?.fans!=null,19000);
         if(panel.identity==='ok'&&panel.stats?.fans!=null&&(!panel.stats.approx?.fans||stats.fans==null)){stats.fans=panel.stats.fans;if(stats.approx)delete stats.approx.fans;if(panel.stats.approx?.fans)(stats.approx??={}).fans=stats.fans;stats.fanPeriod=panel.period}
-      }catch(e){if(/登录|验证|昵称|已停止/.test(e.message))throw e}
     }
-    if(!Object.keys(stats).some(k=>k!=='reportedNet30'&&k!=='approx'))throw Error('已核对昵称，未读到明确标注的累计指标');
+    if(!Object.keys(stats).some(k=>k!=='reportedNet30'&&k!=='approx'))throw failed('missing','已核对昵称，未读到明确标注的累计指标');
     return stats
   }
   const rows=new Map();let rounds=0,reason='达到翻页上限',stalled=0;
@@ -472,7 +473,7 @@ async function collect({account,mode,site,limit=100,signal}){
     const missing=Number(current.stats?.works)>rows.size||priorCount>rows.size;
     if(move==='end'&&stalled&&!missing){reason='当前可见列表已读完';break}
     await wait(move==='page'?1950:1200);
-    try{current=await poll(x=>x.empty||x.rows.length&&(!missing&&move==='end'||x.rows.some(r=>!rows.has(r.url||r.title+'|'+r.time))),missing&&p==='wechat'?12000:missing?7600:4200)}catch(e){if(rows.size&&/超时|未进入账号后台/.test(e.message)){reason='翻页中断，已保留前页';break}throw e}
+    try{current=await poll(x=>x.empty||x.rows.length&&(!missing&&move==='end'||x.rows.some(r=>!rows.has(r.url||r.title+'|'+r.time))),missing&&p==='wechat'?12000:missing?7600:4200)}catch(e){if(!e.ownerReason&&rows.size&&/超时|未进入账号后台/.test(e.message)){reason='翻页中断，已保留前页';break}throw e}
   }
   if(!rows.size)throw Error('本人后台未取得作品，保留原数据');
   const out=[...rows.values()].slice(0,limit);out.coverage={rounds:Math.min(60,rounds+1),limit,reason,expected:Number(current.stats?.works)||undefined};

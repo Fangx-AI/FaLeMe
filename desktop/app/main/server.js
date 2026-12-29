@@ -588,7 +588,7 @@ const api = {
     const hadGoodName = stablePersonalName(a.name, a.platform);
     for (const k of ['name', 'proxy', 'note', 'loginState', 'tags', 'fingerprint', 'avatar']) {
       if (p[k] === undefined) continue;
-      if (a.identityMismatch && ['name','loginState','avatar'].includes(k)) continue;
+      if ((a.identityMismatch || unboundBiliLabel(a)) && ['name','loginState','avatar'].includes(k)) continue;
       if ((a.loginRequired || hasPlatformUid(a)) && ['loginState','avatar'].includes(k)) continue;
       if (k === 'name') {
         const next = String(p[k] || '').trim().slice(0, 32);
@@ -641,6 +641,7 @@ const api = {
     if (!a) throw new Error('账号不存在');
     if (a.identityMismatch) return identityConflict(a.id);
     if (a.loginRequired) return loginRequiredResult(a);
+    if (unboundBiliLabel(a)) return {ok:false,id:a.id,identityUnverified:true,reason:'缺少本人身份依据，请核对原账号资料'};
     if (hasPlatformUid(a)) return identityConflict(a.id,true);
     const r = await openLogin(a, db.settings);
     if (a.identityMismatch) return identityConflict(a.id);
@@ -659,6 +660,7 @@ const api = {
     if (!a) throw new Error('账号不存在');
     if (a.identityMismatch) return identityConflict(a.id);
     if (a.loginRequired) return loginRequiredResult(a);
+    if (unboundBiliLabel(a)) return {ok:false,id:a.id,identityUnverified:true,reason:'缺少本人身份依据，请核对原账号资料'};
     if (hasPlatformUid(a) && a.loginState!=='ok') return identityConflict(a.id,true);
     // 嵌入页的登录在 Electron 分区里。无界面 Chrome 档案是另一份，不能拿它把已登录改回过期。
     const partitionOk = await partitionLoggedIn(a);
@@ -2421,7 +2423,7 @@ async function adoptEmbedLogins() {
 function markEmbedLoggedIn(id) {
   const a = db.accounts.find((x) => x.id === id);
   if (!a || a.loginRequired || a.identityMismatch || hasPlatformUid(a) || a.platform === 'demo' || a.loginState === 'ok') return false;
-  if (!qualifiedNickname(a.name, a.platform)) return false;
+  if (unboundBiliLabel(a) || !qualifiedNickname(a.name, a.platform)) return false;
   a.loginState = 'ok';
   if (!a.lastLoginAt) a.lastLoginAt = new Date().toISOString();
   save();
@@ -2449,6 +2451,11 @@ function identityConflict(id,missing) {
   const unverified=missing ?? db.accounts.find(x=>x.id===id)?.identityUnverified===true;
   return {id,ok:false,identityMismatch:true,identityUnverified:unverified,
     reason:unverified?'未读到原账号的平台标识，请在原账号后台重新核对':'当前登录账号与原账号不一致，请使用原账号重新登录，或单独添加新账号'};
+}
+// A legacy navigation label carries no evidence about the signed-in user.
+function unboundBiliLabel(a) {
+  return a?.platform==='bili' && !a.provisional && String(a.name||'').trim()==='主站' &&
+    !String(a.loginNickname||'').trim() && !hasPlatformUid(a) && !a.biliReadIdentity;
 }
 function hasPlatformUid(a) {
   return [a?.platformUid,a?.uid].some(v=>v!==undefined && v!==null && v!=='');
@@ -2490,6 +2497,7 @@ function rememberEmbedProfile(id, profile, allowRecovery=true) {
     fromPending = !!a;
   }
   if (!a) return false;
+  if (!fromPending && unboundBiliLabel(a)) return false;
   const p = profile || {};
   if (p.uidPlatform && p.uidPlatform!==a.platform) return false;
   // A saved name or a late renderer acknowledgement is not a fresh verified identity read.
@@ -2507,6 +2515,7 @@ function rememberEmbedProfile(id, profile, allowRecovery=true) {
     }
     if (/[?？]/.test(String(nick || '')) || zhihuBoiler(nick) || /^(关注|推荐|热榜|知乎|登录|回答|提问|分享|评论|搜索|首页|写回答|我的主页|退出|设置)$/.test(String(nick || '').replace(/\s+/g, ''))) nick = '';
   }
+  if (a.platform==='bili' && nick==='主站' && (fromPending || a.biliReadIdentity) && !hasPlatformUid(a) && !a.loginNickname) return false;
   if (!stablePersonalName(nick,a.platform)) return false;
   // Local display names and notes are not proof of the current login. Older
   // records only have a display name, so use it until a matching scan is seen.
